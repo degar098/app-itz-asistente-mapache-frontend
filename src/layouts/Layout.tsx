@@ -1,20 +1,19 @@
+import AvisoDemo from "@/components/AvisoDemo";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
-import Hero from "@/components/Hero";
 
 type Props = {
     children: React.ReactNode
-    showHero?: boolean;
 }
 
-function Layout({children, showHero=false}:Props) {
+function Layout({children}:Props) {
   return (
     <div className="flex flex-col min-h-screen">
+        <AvisoDemo />
         <Header />
-        {showHero && <Hero/>}
-        <div className="container mx-auto flex-1 py-10">
+        <main className="container mx-auto flex-1 px-4 py-8">
             {children}
-        </div>
+        </main>
         <Footer/>
     </div>
   )

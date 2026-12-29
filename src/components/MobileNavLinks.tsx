@@ -1,30 +1,28 @@
-import { Link } from "react-router";
+import { NavLink } from "react-router";
 import { Button } from "./ui/button";
-import { useAuth0 } from "@auth0/auth0-react";
+import { useSesion } from "@/auth/SesionContext";
+import { ENLACES } from "./enlaces";
 
-export default function MobileNavLinks() {
-    const { logout } = useAuth0();
+type Props = { alNavegar: () => void };
+
+export default function MobileNavLinks({ alNavegar }: Props) {
+    const { logout, demo } = useSesion();
 
     return (
-        <>
-            <Link to="/tareas"
-                className="flex items-center px-3 font-bold hover:text-blue-500 mx-4">
-                Tareas
-            </Link>
-            <Link to="/pomodoro"
-                className="flex items-center px-3 font-bold hover:text-blue-500 mx-4">
-                Pomodoro
-            </Link>
-            <Link to="/user-profile"
-                className="flex items-center px-3 font-bold hover:text-blue-500 mx-4">
-                Perfil
-            </Link>
-            <Button
-                variant="ghost"
-                onClick={() => logout()}
-                className="flex items-center px-3 font-bold hover:text-red-500 mx-4 justify-start">
-                Salir
+        <nav className="flex flex-col gap-1 px-3">
+            {[...ENLACES, { a: '/user-profile', texto: 'Perfil' }].map(({ a, texto }) => (
+                <NavLink
+                    key={a}
+                    to={a}
+                    onClick={alNavegar}
+                    className="rounded-md px-3 py-2.5 font-semibold hover:bg-muted aria-[current=page]:bg-secondary"
+                >
+                    {texto}
+                </NavLink>
+            ))}
+            <Button variant="ghost" onClick={logout} className="h-11 justify-start px-3 text-base font-semibold">
+                {demo ? 'Salir de la demo' : 'Cerrar sesión'}
             </Button>
-        </>
+        </nav>
     );
 }

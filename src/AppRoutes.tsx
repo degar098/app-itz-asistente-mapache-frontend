@@ -2,30 +2,38 @@ import { Navigate, Route, Routes } from 'react-router';
 import Layout from './layouts/Layout';
 import HomePage from './pages/HomePage';
 import AuthCallBackPage from './pages/AuthCallBackPage';
-import { QueryClientProvider } from '@tanstack/react-query';
-import queryClient from './queryClient';
 import UserProfilePage from './pages/UserProfilePage';
 import TareasPage from './pages/TareasPage';
 import PomodoroPage from './pages/PomodoroPage';
+import EstadisticasPage from './pages/EstadisticasPage';
 import ProtectedRoute from './auth/ProtectedRoute';
-
+import PomodoroProvider from './context/PomodoroProvider';
+import { Toaster } from 'sonner';
+import { useTheme } from './components/theme-provider';
+import { useSesion } from './auth/SesionContext';
 
 const AppRoutes = () => {
+  const { clave } = useSesion();
+  const { theme } = useTheme();
+
   return (
-    <QueryClientProvider client={queryClient}>
+    // La clave reinicia el temporizador al cambiar de usuario
+    <PomodoroProvider key={clave} clave={clave}>
       <Routes>
-        <Route path="/" element={<Layout showHero={true}><HomePage /></Layout>} />
+        <Route path="/" element={<Layout><HomePage /></Layout>} />
         <Route path='/auth-callback' element={<AuthCallBackPage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="/user-profile" element={<Layout><UserProfilePage /></Layout>} />
           <Route path="/tareas" element={<Layout><TareasPage /></Layout>} />
           <Route path="/pomodoro" element={<Layout><PomodoroPage/></Layout>} />
+          <Route path="/estadisticas" element={<Layout><EstadisticasPage/></Layout>} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
-    </QueryClientProvider>
+      <Toaster theme={theme} visibleToasts={1} position='bottom-right' richColors/>
+    </PomodoroProvider>
   );
 };
 

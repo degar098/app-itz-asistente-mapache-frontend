@@ -1,184 +1,194 @@
-import { useState, useEffect, useRef } from 'react';
-import { useIniciarSesion, useActualizarSesion, useHistorialSesiones } from '../api/SesionApi';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { useState } from 'react';
+import { Bell } from 'lucide-react';
+import { useHistorialSesiones } from '@/api/SesionApi';
+import { useGetTareas } from '@/api/TareaApi';
+import type { EstatusSesion, TipoSesion } from '@/api/types';
+import Mapache from '@/components/mapache/Mapache';
+import SelectNativo from '@/components/SelectNativo';
 import { Button } from '@/components/ui/button';
-import LoadingButton from '@/components/LoadingButton';
+import { DURACIONES, formatoReloj, usePomodoro, type Fase } from '@/context/PomodoroContext';
+import { permisoNotificaciones } from '@/lib/avisos';
+import { calcularRacha, pomodorosTerminados } from '@/lib/estadisticas';
+import type { Animo } from '@/lib/mapacheSprite';
+import { cn } from '@/lib/utils';
 
-type ModoPomodoro = 'trabajo' | 'descanso corto' | 'descanso largo';
-
-const DURACIONES: Record<ModoPomodoro, number> = {
-    'trabajo': 25,
-    'descanso corto': 5,
-    'descanso largo': 15
+const NOMBRES: Record<TipoSesion, string> = {
+    'trabajo': 'Trabajo',
+    'descanso corto': 'Descanso corto',
+    'descanso largo': 'Descanso largo'
 };
 
-const COLORES: Record<ModoPomodoro, string> = {
-    'trabajo': 'bg-blue-50 border-blue-500',
-    'descanso corto': 'bg-green-50 border-green-500',
-    'descanso largo': 'bg-purple-50 border-purple-500'
+const ESCENAS: Record<TipoSesion, string> = {
+    'trabajo': 'bg-escena-trabajo',
+    'descanso corto': 'bg-escena-corto',
+    'descanso largo': 'bg-escena-largo'
 };
+
+const ESTATUS: Record<EstatusSesion, string> = {
+    activo: 'En curso',
+    pausado: 'En pausa',
+    completado: 'Completada',
+    cancelado: 'Cancelada'
+};
+
+function estadoDelMapache(fase: Fase, modo: TipoSesion, rachaRota: boolean): { animo: Animo; frase: string } {
+    if (fase === 'corriendo')
+        return modo === 'trabajo'
+            ? { animo: 'concentrado', frase: 'Shhh… estamos leyendo.' }
+            : { animo: 'dormido', frase: 'Descansa. Yo te despierto.' };
+    if (fase === 'pausado') return { animo: 'pausado', frase: 'Te cuido el tomate. ¿Seguimos?' };
+    if (fase === 'terminado')
+        return modo === 'trabajo'
+            ? { animo: 'normal', frase: 'Listo el descanso. ¿Va otro?' }
+            : { animo: 'feliz', frase: '¡Bien hecho! Te toca descansar.' };
+    if (modo !== 'trabajo') return { animo: 'normal', frase: '¿Un respiro?' };
+    if (rachaRota) return { animo: 'triste', frase: 'Se nos fue la racha. ¿Empezamos otra?' };
+    return { animo: 'normal', frase: '¿En qué trabajamos hoy?' };
+}
 
 export default function PomodoroPage() {
-    const [modo, setModo] = useState<ModoPomodoro>('trabajo');
-    const [segundosRestantes, setSegundosRestantes] = useState(DURACIONES['trabajo'] * 60);
-    const [corriendo, setCorriendo] = useState(false);
-    const [sesionActivaId, setSesionActivaId] = useState<string | null>(null);
+    const p = usePomodoro();
+    const { data: historial, isError } = useHistorialSesiones();
+    const { data: tareas } = useGetTareas();
+    const [permiso, setPermiso] = useState<string>(permisoNotificaciones);
 
-    const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-
-    const { mutate: iniciarSesion, isPending: iniciando } = useIniciarSesion();
-    const { mutate: actualizarSesion } = useActualizarSesion();
-    const { data: historial, isLoading: cargandoHistorial } = useHistorialSesiones();
-
-    // Limpiar intervalo al desmontar
-    useEffect(() => {
-        return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-    }, []);
-
-    // Cuenta regresiva
-    useEffect(() => {
-        if (corriendo) {
-            intervalRef.current = setInterval(() => {
-                setSegundosRestantes((prev) => {
-                    if (prev <= 1) {
-                        clearInterval(intervalRef.current!);
-                        setCorriendo(false);
-                        if (sesionActivaId) {
-                            actualizarSesion({ id: sesionActivaId, estatus: 'completado' });
-                            setSesionActivaId(null);
-                        }
-                        return 0;
-                    }
-                    return prev - 1;
-                });
-            }, 1000);
-        } else {
-            if (intervalRef.current) clearInterval(intervalRef.current);
-        }
-        return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-    }, [corriendo]);
-
-    function handleCambiarModo(nuevoModo: ModoPomodoro) {
-        if (corriendo) handleCancelar();
-        setModo(nuevoModo);
-        setSegundosRestantes(DURACIONES[nuevoModo] * 60);
-    }
-
-    function handleIniciar() {
-        iniciarSesion(
-            { type: modo, duracion_minutos: DURACIONES[modo] },
-            {
-                onSuccess: (sesion) => {
-                    setSesionActivaId(sesion._id);
-                    setCorriendo(true);
-                }
-            }
-        );
-    }
-
-    function handlePausar() {
-        setCorriendo(false);
-        if (sesionActivaId) {
-            actualizarSesion({ id: sesionActivaId, estatus: 'pausado' });
-        }
-    }
-
-    function handleCancelar() {
-        setCorriendo(false);
-        if (sesionActivaId) {
-            actualizarSesion({ id: sesionActivaId, estatus: 'cancelado' });
-            setSesionActivaId(null);
-        }
-        setSegundosRestantes(DURACIONES[modo] * 60);
-    }
-
-    const minutos = Math.floor(segundosRestantes / 60).toString().padStart(2, '0');
-    const segundos = (segundosRestantes % 60).toString().padStart(2, '0');
+    const enCurso = p.fase === 'corriendo' || p.fase === 'pausado';
+    const pendientes = tareas?.filter((t) => t.estatus === 'pendiente' || t._id === p.tareaId) ?? [];
+    const tareaElegida = pendientes.some((t) => t._id === p.tareaId) ? p.tareaId : null;
+    const racha = calcularRacha(historial ?? []);
+    const rachaRota = racha === 0 && pomodorosTerminados(historial ?? []).length > 0;
+    const { animo, frase } = estadoDelMapache(p.fase, p.modo, rachaRota);
+    const titulos = new Map(tareas?.map((t) => [t._id, t.titulo]));
 
     return (
-        <div className="flex flex-col gap-6 w-full px-6">
-            <h2 className="text-2xl font-bold text-blue-600">Temporizador Pomodoro</h2>
+        <div className="mx-auto grid max-w-5xl grid-cols-1 gap-8 lg:grid-cols-[3fr_2fr]">
+            <section
+                aria-labelledby="titulo-pomodoro"
+                className={cn('flex min-w-0 flex-col items-center gap-5 rounded-lg px-4 py-6 transition-colors duration-500 sm:px-8', ESCENAS[p.modo])}
+            >
+                <h1 id="titulo-pomodoro" className="sr-only">Temporizador Pomodoro</h1>
 
-            {/* Selector de modo */}
-            <div className="flex gap-2">
-                {(Object.keys(DURACIONES) as ModoPomodoro[]).map((m) => (
-                    <Button
-                        key={m}
-                        variant={modo === m ? 'default' : 'outline'}
-                        className={modo === m ? 'bg-blue-500 text-white' : ''}
-                        onClick={() => handleCambiarModo(m)}
-                    >
-                        {m.charAt(0).toUpperCase() + m.slice(1)}
-                    </Button>
-                ))}
-            </div>
-
-            {/* Temporizador */}
-            <Card className={`border-2 ${COLORES[modo]}`}>
-                <CardContent className="flex flex-col items-center gap-6 py-10">
-                    <span className="text-8xl font-bold tracking-tight text-gray-800">
-                        {minutos}:{segundos}
-                    </span>
-                    <div className="flex gap-3">
-                        {!corriendo ? (
-                            <Button
-                                className="bg-blue-500 text-white px-8"
-                                onClick={handleIniciar}
-                                disabled={iniciando}
-                            >
-                                {iniciando ? 'Iniciando...' : 'Iniciar'}
-                            </Button>
-                        ) : (
-                            <Button
-                                variant="outline"
-                                className="px-8"
-                                onClick={handlePausar}
-                            >
-                                Pausar
-                            </Button>
-                        )}
+                <div className="flex flex-wrap justify-center gap-1" role="group" aria-label="Tipo de sesión">
+                    {(Object.keys(DURACIONES) as TipoSesion[]).map((modo) => (
                         <Button
-                            variant="outline"
-                            className="text-red-400 hover:text-red-600 hover:bg-red-50"
-                            onClick={handleCancelar}
-                            disabled={!sesionActivaId && !corriendo}
+                            key={modo}
+                            variant={p.modo === modo ? 'default' : 'ghost'}
+                            aria-pressed={p.modo === modo}
+                            disabled={enCurso && p.modo !== modo}
+                            onClick={() => p.modo !== modo && p.cambiarModo(modo)}
                         >
+                            {NOMBRES[modo]}
+                        </Button>
+                    ))}
+                </div>
+
+                <p className="text-center font-medium" role="status">{frase}</p>
+                <Mapache animo={animo} className="w-56 sm:w-72" />
+
+                <div role="timer" className="text-7xl font-extrabold tracking-tight tabular-nums sm:text-8xl">
+                    {formatoReloj(p.segundos)}
+                </div>
+
+                {p.modo === 'trabajo' && (
+                    <label className="flex w-full max-w-sm flex-col gap-1.5 text-sm font-medium">
+                        Tarea
+                        <SelectNativo
+                            value={tareaElegida ?? ''}
+                            disabled={enCurso}
+                            onChange={(e) => p.elegirTarea(e.target.value || null)}
+                            className="w-full"
+                        >
+                            <option value="">Sin tarea</option>
+                            {pendientes.map((t) => (
+                                <option key={t._id} value={t._id}>{t.titulo}</option>
+                            ))}
+                        </SelectNativo>
+                    </label>
+                )}
+
+                <div className="flex gap-3">
+                    {p.fase === 'corriendo' ? (
+                        <Button className="h-11 px-8 text-base" onClick={p.pausar}>Pausar</Button>
+                    ) : p.fase === 'pausado' ? (
+                        <Button className="h-11 px-8 text-base" onClick={p.continuar}>Continuar</Button>
+                    ) : (
+                        <Button className="h-11 px-8 text-base" onClick={p.iniciar} disabled={p.iniciando}>
+                            {p.iniciando ? 'Iniciando…' : p.modo === 'trabajo' ? 'Iniciar' : 'Iniciar descanso'}
+                        </Button>
+                    )}
+                    {enCurso && (
+                        <Button variant="outline" className="h-11 px-5 text-base" onClick={p.cancelar}>
                             Cancelar
                         </Button>
-                    </div>
-                </CardContent>
-            </Card>
-
-            {/* Historial */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-lg">Historial de sesiones</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    {cargandoHistorial ? (
-                        <LoadingButton />
-                    ) : historial?.length === 0 ? (
-                        <p className="text-gray-400 text-center">Sin sesiones registradas</p>
-                    ) : (
-                        <div className="flex flex-col gap-2">
-                            {historial?.slice(0, 5).map((sesion) => (
-                                <div key={sesion._id}
-                                    className="flex justify-between items-center text-sm border-b pb-2">
-                                    <span className="font-medium capitalize">{sesion.type}</span>
-                                    <span className="text-gray-500">{sesion.duracion_minutos} min</span>
-                                    <span className={`text-xs font-semibold px-2 py-1 rounded-full
-                                        ${sesion.estatus === 'completado' ? 'bg-green-100 text-green-600' :
-                                        sesion.estatus === 'cancelado' ? 'bg-red-100 text-red-400' :
-                                        sesion.estatus === 'pausado' ? 'bg-yellow-100 text-yellow-600' :
-                                        'bg-blue-100 text-blue-500'}`}>
-                                        {sesion.estatus}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
                     )}
-                </CardContent>
-            </Card>
+                </div>
+
+                {permiso === 'default' && (
+                    <Button
+                        variant="link"
+                        className="text-foreground"
+                        onClick={async () => setPermiso(await Notification.requestPermission())}
+                    >
+                        <Bell /> Avisarme cuando termine
+                    </Button>
+                )}
+            </section>
+
+            <div className="flex min-w-0 flex-col gap-8">
+                <section>
+                    <h2 className="text-lg font-bold">Ciclo actual</h2>
+                    <p className="text-sm text-muted-foreground">
+                        {p.ciclo % 4 === 0 && p.modo === 'descanso largo'
+                            ? 'Cuatro de cuatro: toca el descanso largo.'
+                            : `${p.ciclo % 4} de 4 pomodoros para el descanso largo.`}
+                    </p>
+                    <div className="mt-3 flex gap-1" aria-hidden>
+                        {[0, 1, 2, 3].map((i) => (
+                            <span
+                                key={i}
+                                className={cn(
+                                    'h-3 flex-1 first:rounded-l-sm last:rounded-r-sm',
+                                    i < p.ciclo % 4 || p.modo === 'descanso largo' ? 'bg-barra' : 'bg-muted'
+                                )}
+                            />
+                        ))}
+                    </div>
+                    <p className="mt-3 text-sm">
+                        {racha > 0
+                            ? `Llevas ${racha} ${racha === 1 ? 'día' : 'días seguidos'} estudiando.`
+                            : 'Termina un pomodoro para empezar tu racha.'}
+                    </p>
+                </section>
+
+                <section>
+                    <h2 className="text-lg font-bold">Últimas sesiones</h2>
+                    {isError ? (
+                        <p className="mt-2 text-sm">No se pudo cargar el historial. Recarga la página para intentarlo de nuevo.</p>
+                    ) : !historial ? (
+                        <p className="mt-2 text-sm text-muted-foreground">Cargando…</p>
+                    ) : historial.length === 0 ? (
+                        <p className="mt-2 text-sm text-muted-foreground">Aquí aparecerán tus sesiones.</p>
+                    ) : (
+                        <ul className="mt-2 divide-y">
+                            {historial.slice(0, 6).map((sesion) => (
+                                <li key={sesion._id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
+                                    <span className="min-w-0">
+                                        <span className="block font-medium">
+                                            {NOMBRES[sesion.type]}, {sesion.duracion_minutos} min
+                                        </span>
+                                        {sesion.tareas_id && titulos.has(sesion.tareas_id) && (
+                                            <span className="block truncate text-muted-foreground">
+                                                {titulos.get(sesion.tareas_id)}
+                                            </span>
+                                        )}
+                                    </span>
+                                    <span className="shrink-0 text-muted-foreground">{ESTATUS[sesion.estatus]}</span>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </section>
+            </div>
         </div>
     );
 }

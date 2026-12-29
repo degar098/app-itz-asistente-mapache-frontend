@@ -1,8 +1,8 @@
-import { useAuth0 } from "@auth0/auth0-react"
 import { Navigate, Outlet } from "react-router"
+import { useSesion } from "./SesionContext";
 
 export default function ProtectedRoute() {
-    const { isAuthenticated, isLoading } = useAuth0();
+    const { isAuthenticated, isLoading } = useSesion();
     if(isLoading)
       return null;
     if(isAuthenticated)

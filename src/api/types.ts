@@ -19,10 +19,10 @@ export type Tarea = {
     _id: string;
     titulo: string;
     estatus: 'pendiente' | 'completado';
-    categorias_id?: string;
+    categorias_id?: string | null;
     indice: number;
     creado: string;
-    completado?: string;
+    completado?: string | null;
     imageUrl?: string;
 };
 
@@ -36,21 +36,35 @@ export type ActualizarTarea = {
     titulo?: string;
     estatus?: 'pendiente' | 'completado';
     indice?: number;
+    categorias_id?: string | null;
 };
+
+export type Categoria = {
+    _id: string;
+    nombre: string;
+    color: string;
+};
+
+export type CrearCategoria = {
+    nombre: string;
+    color: string;
+};
+
+export type TipoSesion = 'trabajo' | 'descanso corto' | 'descanso largo';
+export type EstatusSesion = 'activo' | 'completado' | 'cancelado' | 'pausado';
 
 export type SesionPomodoro = {
     _id: string;
-    type: 'trabajo' | 'descanso corto' | 'descanso largo';
+    type: TipoSesion;
     duracion_minutos: number;
-    estatus: 'activo' | 'completado' | 'cancelado' | 'pausado';
+    estatus: EstatusSesion;
     tareas_id?: string;
     inicia: string;
     termina?: string;
 };
 
 export type IniciarSesion = {
-    type: 'trabajo' | 'descanso corto' | 'descanso largo';
+    type: TipoSesion;
     duracion_minutos: number;
     tareas_id?: string;
 };
-

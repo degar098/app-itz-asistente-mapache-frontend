@@ -1,6 +1,8 @@
 # Asistente Mapache · Frontend
 
-Aplicación web de productividad para estudiantes: organiza tus tareas y tus sesiones de estudio con la técnica Pomodoro.
+Aplicación web de productividad para estudiantes: tareas, técnica Pomodoro y un mapache en pixel art que reacciona a tu constancia.
+
+![Portada con el mapache leyendo en su biblioteca](docs/inicio.webp)
 
 **API:** [degar098/app-itz-asistente-mapache-backend](https://github.com/degar098/app-itz-asistente-mapache-backend)
 
@@ -12,11 +14,24 @@ Aplicación web de productividad para estudiantes: organiza tus tareas y tus ses
 
 ## Funcionalidades
 
-- **Inicio de sesión con Auth0** y rutas protegidas para las secciones privadas.
-- **Tareas:** crear (con imagen opcional), marcar como completadas y eliminar.
-- **Temporizador Pomodoro** con tres modos: trabajo (25 min), descanso corto (5 min) y descanso largo (15 min).
-- **Historial** con las últimas sesiones y su estado.
-- **Perfil de usuario** con nombre y número de control.
+- **Demo sin cuenta:** el botón "Probar demo" abre la aplicación con datos de ejemplo que viven solo en el navegador.
+- **Un mapache con estados de ánimo:** lee mientras trabajas, duerme en los descansos, celebra al terminar y se pone triste si pierdes la racha.
+- **Temporizador Pomodoro** ligado a una tarea. Sigue contando al cambiar de página, conserva el tiempo al recargar, avisa con sonido y notificación, y propone el descanso que sigue.
+- **Tareas** con categorías de color, imagen opcional y orden personalizado, arrastrando o con botones.
+- **Estadísticas:** racha, minutos de estudio por día y tareas con más pomodoros.
+- **Modo claro y oscuro**, diseño adaptable a celular y navegación con teclado.
+- **Inicio de sesión con Auth0** y rutas protegidas.
+
+| Pomodoro | Tareas | Estadísticas |
+| --- | --- | --- |
+| ![Temporizador con el mapache leyendo](docs/pomodoro.webp) | ![Lista de tareas](docs/tareas.webp) | ![Estadísticas en modo oscuro](docs/estadisticas.webp) |
+
+## Detalles técnicos
+
+- **Reloj exacto en segundo plano:** guarda la hora en que termina la sesión en vez de restar segundos, y usa un Web Worker porque el navegador frena los temporizadores de las pestañas ocultas.
+- **Ilustraciones dibujadas con código:** el mapache y su biblioteca son cuadrículas de pixeles que se convierten en SVG animado, sin archivos de imagen. Las animaciones respetan la preferencia de movimiento reducido.
+- **Demo intercambiable:** todas las peticiones pasan por un solo hook, `useApi`, que en modo demo responde con datos locales.
+- **Cambios inmediatos:** al completar u ordenar tareas, la interfaz se actualiza al instante y se revierte si el servidor falla.
 
 ## Tecnologías
 
@@ -34,12 +49,15 @@ Aplicación web de productividad para estudiantes: organiza tus tareas y tus ses
 
 ```
 src/
-├── api/          # Hooks para consumir la API (tareas, sesiones, usuario)
-├── auth/         # Proveedor de Auth0 y rutas protegidas
-├── components/   # Encabezado, navegación y componentes de interfaz
+├── api/          # Hooks para consumir la API (tareas, categorías, sesiones, usuario)
+├── auth/         # Sesión de Auth0, modo demo y rutas protegidas
+├── components/   # Mapache, gráfica, navegación y componentes de interfaz
+├── context/      # Temporizador Pomodoro compartido entre páginas
+├── demo/         # Datos y respuestas locales de la demo
 ├── forms/        # Formularios de tareas y de perfil
 ├── layouts/      # Estructura general de las páginas
-├── pages/        # Inicio, tareas, Pomodoro y perfil
+├── lib/          # Estadísticas, avisos y dibujo del mapache
+├── pages/        # Inicio, tareas, Pomodoro, estadísticas y perfil
 └── AppRoutes.tsx # Rutas públicas y protegidas
 ```
 

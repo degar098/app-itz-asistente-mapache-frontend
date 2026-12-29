@@ -1,34 +1,24 @@
 import { CircleUserRound} from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
-import { useAuth0 } from "@auth0/auth0-react";
-import { Link } from "react-router";
-import { Separator } from "./ui/separator";
-import { Button } from "./ui/button";
-
-
+import { useNavigate } from "react-router";
+import { useSesion } from "@/auth/SesionContext";
 
 export default function UserNameMenu() {
-    const {user,logout}=useAuth0();
+    const { email, logout, demo } = useSesion();
+    const navigate = useNavigate();
   return (
     <DropdownMenu>
-        <DropdownMenuTrigger className='flex items-center px-3 bg-slate-50
-                                        font-bold hover:text-blue-500 gap-2'>
-            <CircleUserRound className="text-blue-500"/>
-            {user?.email}
+        <DropdownMenuTrigger className='flex items-center rounded-md px-3 py-1.5
+                                        font-semibold hover:bg-muted gap-2'>
+            <CircleUserRound className="text-primary"/>
+            <span className="max-w-48 truncate">{email}</span>
         </DropdownMenuTrigger>
-        <DropdownMenuContent className='bg-slate-50 border-blue-500'>
-            <DropdownMenuItem>
-                <Link to='/user-profile'
-                        className="font-bold hover:to-blue-500">
-                    Perfil
-                </Link>
+        <DropdownMenuContent>
+            <DropdownMenuItem onClick={()=>navigate('/user-profile')}>
+                Perfil
             </DropdownMenuItem>
-            <Separator/>
-            <DropdownMenuItem>
-                <Button className='flex flex-1 font-bold border-blue-500'
-                        onClick={()=>logout()}>
-                    Salir
-                </Button>
+            <DropdownMenuItem onClick={logout}>
+                {demo ? 'Salir de la demo' : 'Cerrar sesión'}
             </DropdownMenuItem>
         </DropdownMenuContent>
     </DropdownMenu>

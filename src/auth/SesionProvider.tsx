@@ -1,0 +1,73 @@
+import { useCallback, useMemo, useState } from 'react';
+import { useAuth0 } from '@auth0/auth0-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { reiniciarDemo } from '@/demo/demoApi';
+import { SesionContext } from './SesionContext';
+
+const CLAVE_DEMO = 'mapache-demo';
+
+function leerDemo() {
+    try {
+        return sessionStorage.getItem(CLAVE_DEMO) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function guardarDemo(activa: boolean) {
+    try {
+        if (activa) sessionStorage.setItem(CLAVE_DEMO, '1');
+        else sessionStorage.removeItem(CLAVE_DEMO);
+    } catch {
+        // Sin almacenamiento, la demo dura hasta recargar la página
+    }
+}
+
+// Une la sesión de Auth0 con el modo demo, que funciona sin cuenta ni servidor.
+export default function SesionProvider({ children }: { children: React.ReactNode }) {
+    const auth = useAuth0();
+    const queryClient = useQueryClient();
+    const [demoActiva, setDemoActiva] = useState(leerDemo);
+    const demo = demoActiva && !auth.isAuthenticated;
+
+    const { loginWithRedirect, logout: logoutAuth0, getAccessTokenSilently } = auth;
+
+    const login = useCallback(() => {
+        guardarDemo(false);
+        void loginWithRedirect();
+    }, [loginWithRedirect]);
+
+    const entrarDemo = useCallback(() => {
+        reiniciarDemo();
+        queryClient.clear();
+        guardarDemo(true);
+        setDemoActiva(true);
+    }, [queryClient]);
+
+    const logout = useCallback(() => {
+        queryClient.clear();
+        if (demo) {
+            guardarDemo(false);
+            setDemoActiva(false);
+        } else {
+            void logoutAuth0();
+        }
+    }, [demo, logoutAuth0, queryClient]);
+
+    const valor = useMemo(
+        () => ({
+            isAuthenticated: demo || auth.isAuthenticated,
+            isLoading: !demo && auth.isLoading,
+            demo,
+            clave: demo ? 'demo' : (auth.user?.sub ?? 'anonimo'),
+            email: demo ? 'Mapache de prueba' : auth.user?.email,
+            login,
+            logout,
+            entrarDemo,
+            getToken: () => getAccessTokenSilently()
+        }),
+        [demo, auth.isAuthenticated, auth.isLoading, auth.user, login, logout, entrarDemo, getAccessTokenSilently]
+    );
+
+    return <SesionContext.Provider value={valor}>{children}</SesionContext.Provider>;
+}

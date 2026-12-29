@@ -30,11 +30,12 @@ export default function UserProfileForm(
     {
         onSave, 
         getUser,
-        title="Formulario de perfil del usuario",
-        buttonText="Actualizar"
+        title="Perfil",
+        buttonText="Guardar cambios"
     }:Props) {
     const form = useForm<UserFormData>({
         defaultValues:{
+            email: '',
             name: '',
             controlnum: ''
         },
@@ -54,7 +55,7 @@ export default function UserProfileForm(
     <Card>
         <form id="user-profile-form"
         onSubmit={form.handleSubmit(onSumit)}
-            className='space-y-4 bg-gray-50 rounded-lg md:pd-10'
+            className='space-y-4'
         >
             <CardHeader>
                 <CardTitle>
@@ -72,12 +73,13 @@ export default function UserProfileForm(
                                             <Field data-invalid={fieldState.invalid}
                                                     className='mt-4'
                                                 >
-                                                <FieldLabel>Email</FieldLabel>
+                                                <FieldLabel htmlFor="email">Correo</FieldLabel>
                                                 <Input {...field}
                                                         aria-invalid={fieldState.invalid}
                                                         id="email"
-                                                        placeholder='Teclea tu email'
-                                                        className='bg-white'
+                                                        readOnly
+                                                        
+                                                        
                                                         />
                                                 { fieldState.invalid && (
                                                 <FieldError errors={[fieldState.error]}
@@ -94,12 +96,12 @@ export default function UserProfileForm(
                                             <Field data-invalid={fieldState.invalid}
                                                     className='mt-4'
                                                 >
-                                                <FieldLabel>Nombre</FieldLabel>
+                                                <FieldLabel htmlFor="name">Nombre</FieldLabel>
                                                 <Input {...field}
                                                         aria-invalid={fieldState.invalid}
                                                         id="name"
                                                         placeholder='Teclea tu nombre'
-                                                        className='bg-white'
+                                                        
                                                         />
                                                 { fieldState.invalid && (
                                                 <FieldError errors={[fieldState.error]}
@@ -116,12 +118,12 @@ export default function UserProfileForm(
                                             <Field data-invalid={fieldState.invalid}
                                                     className='mt-4'
                                                 >
-                                                <FieldLabel>Número de control</FieldLabel>
+                                                <FieldLabel htmlFor="controlnum">Número de control</FieldLabel>
                                                 <Input {...field}
                                                         aria-invalid={fieldState.invalid}
                                                         id="controlnum"
                                                         placeholder='Teclea tu numero de control'
-                                                        className='bg-white'
+                                                        
                                                         />
                                                 { fieldState.invalid && (
                                                 <FieldError errors={[fieldState.error]}
@@ -131,11 +133,11 @@ export default function UserProfileForm(
                                         )}
                             />
                     </FieldGroup>
-                    <CardFooter className='mt-4'>
+                    <CardFooter className='mt-4 px-0'>
                         <Field orientation="horizontal">
                             <Button type="submit"
                                     form="user-profile-form"
-                                    className='bg-blue-500 text-white'>
+                                    >
                                 {buttonText}
                             </Button>
                         </Field>

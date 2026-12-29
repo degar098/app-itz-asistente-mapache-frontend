@@ -1,133 +1,108 @@
 import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
-import { useAuth0 } from '@auth0/auth0-react';
 import { toast } from 'sonner';
+import { useSesion } from '@/auth/SesionContext';
+import { useApi } from './useApi';
 import type { Tarea, CrearTarea, ActualizarTarea } from './types';
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+const CLAVE = ['tareas'];
+
+const mostrarError = (err: Error) => {
+    toast.error(err.message);
+};
 
 export function useGetTareas() {
-    const { getAccessTokenSilently, isAuthenticated } = useAuth0();
-
-    const getTareasRequest = async (): Promise<Tarea[]> => {
-        const accessToken = await getAccessTokenSilently();
-        const res = await fetch(API_BASE_URL + '/api/task', {
-            method: 'GET',
-            headers: {
-                Authorization: 'Bearer ' + accessToken,
-                'Content-Type': 'application/json'
-            }
-        });
-        if (!res.ok) throw new Error('Error al obtener las tareas');
-        return res.json();
-    };
+    const api = useApi();
+    const { isAuthenticated } = useSesion();
 
     return useQuery({
-        queryKey: ['tareas'],
-        queryFn: getTareasRequest,
+        queryKey: CLAVE,
+        queryFn: () => api<Tarea[]>('/api/task?limite=500', { error: 'Error al obtener las tareas' }),
         enabled: isAuthenticated
     });
 }
 
 export function useCrearTarea() {
+    const api = useApi();
     const queryClient = useQueryClient();
-    const { getAccessTokenSilently } = useAuth0();
-
-const crearTareaRequest = async (datos: CrearTarea): Promise<Tarea> => {
-    const accessToken = await getAccessTokenSilently();
-
-    const formData = new FormData();
-    formData.append('titulo', datos.titulo);
-    if (datos.categorias_id) {
-        formData.append('categorias_id', datos.categorias_id);
-    }
-    if (datos.imageFile) {
-        formData.append('imageFile', datos.imageFile);
-    }
-    const res = await fetch(API_BASE_URL + '/api/task', {
-        method: 'POST',
-        headers: {
-            Authorization: 'Bearer ' + accessToken
-        },
-        body: formData
-    });
-    if (!res.ok) throw new Error('Error al crear la tarea');
-    return res.json();
-};
 
     return useMutation({
-        mutationFn: (datos: CrearTarea) => crearTareaRequest(datos),
-        onError: (err) => {
-            console.log(err);
-            toast.error(err.toString());
+        mutationFn: (datos: CrearTarea) => {
+            const body = new FormData();
+            body.append('titulo', datos.titulo);
+            if (datos.categorias_id) body.append('categorias_id', datos.categorias_id);
+            if (datos.imageFile) body.append('imageFile', datos.imageFile);
+            return api<Tarea>('/api/task', { method: 'POST', body, error: 'Error al crear la tarea' });
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['tareas'] });
-        }
+        onError: mostrarError,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: CLAVE })
     });
 }
 
 export function useActualizarTarea() {
+    const api = useApi();
     const queryClient = useQueryClient();
-    const { getAccessTokenSilently } = useAuth0();
-
-    const actualizarTareaRequest = async ({
-        id,
-        datos
-    }: {
-        id: string;
-        datos: ActualizarTarea;
-    }): Promise<Tarea> => {
-        const accessToken = await getAccessTokenSilently();
-        const res = await fetch(API_BASE_URL + '/api/task/' + id, {
-            method: 'PATCH',
-            headers: {
-                Authorization: 'Bearer ' + accessToken,
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(datos)
-        });
-        if (!res.ok) throw new Error('Error al actualizar la tarea');
-        return res.json();
-    };
 
     return useMutation({
-        mutationFn: actualizarTareaRequest,
-        onError: (err) => {
-            console.log(err);
-            toast.error(err.toString());
+        mutationFn: ({ id, datos }: { id: string; datos: ActualizarTarea }) =>
+            api<Tarea>('/api/task/' + id, {
+                method: 'PATCH',
+                body: datos,
+                error: 'Error al actualizar la tarea'
+            }),
+        // Muestra el cambio de inmediato y lo revierte si falla
+        onMutate: async ({ id, datos }) => {
+            await queryClient.cancelQueries({ queryKey: CLAVE });
+            const anteriores = queryClient.getQueryData<Tarea[]>(CLAVE);
+            queryClient.setQueryData<Tarea[]>(CLAVE, (tareas) =>
+                tareas?.map((t) => (t._id === id ? { ...t, ...datos } : t))
+            );
+            return { anteriores };
         },
-        onSuccess: () => {
-            toast.success('Tarea actualizada');
-            queryClient.invalidateQueries({ queryKey: ['tareas'] });
-        }
+        onError: (err, _datos, contexto) => {
+            queryClient.setQueryData(CLAVE, contexto?.anteriores);
+            mostrarError(err);
+        },
+        onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE })
+    });
+}
+
+export function useOrdenarTareas() {
+    const api = useApi();
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: (ids: string[]) =>
+            api('/api/task/orden', { method: 'PATCH', body: { ids }, error: 'Error al guardar el orden' }),
+        // Mueve la tarea de inmediato y la regresa a su lugar si falla
+        onMutate: async (ids) => {
+            await queryClient.cancelQueries({ queryKey: CLAVE });
+            const anteriores = queryClient.getQueryData<Tarea[]>(CLAVE);
+            queryClient.setQueryData<Tarea[]>(CLAVE, (tareas) =>
+                tareas
+                    ?.map((t) => ({ ...t, indice: ids.includes(t._id) ? ids.indexOf(t._id) : t.indice }))
+                    .sort((a, b) => a.indice - b.indice)
+            );
+            return { anteriores };
+        },
+        onError: (err, _ids, contexto) => {
+            queryClient.setQueryData(CLAVE, contexto?.anteriores);
+            mostrarError(err);
+        },
+        onSettled: () => queryClient.invalidateQueries({ queryKey: CLAVE })
     });
 }
 
 export function useEliminarTarea() {
+    const api = useApi();
     const queryClient = useQueryClient();
-    const { getAccessTokenSilently } = useAuth0();
-
-    const eliminarTareaRequest = async (id: string): Promise<void> => {
-        const accessToken = await getAccessTokenSilently();
-        const res = await fetch(API_BASE_URL + '/api/task/' + id, {
-            method: 'DELETE',
-            headers: {
-                Authorization: 'Bearer ' + accessToken,
-                'Content-Type': 'application/json'
-            }
-        });
-        if (!res.ok) throw new Error('Error al eliminar la tarea');
-    };
 
     return useMutation({
-        mutationFn: (id: string) => eliminarTareaRequest(id),
-        onError: (err) => {
-            console.log(err);
-            toast.error(err.toString());
-        },
+        mutationFn: (id: string) =>
+            api('/api/task/' + id, { method: 'DELETE', error: 'Error al eliminar la tarea' }),
+        onError: mostrarError,
         onSuccess: () => {
             toast.success('Tarea eliminada');
-            queryClient.invalidateQueries({ queryKey: ['tareas'] });
+            queryClient.invalidateQueries({ queryKey: CLAVE });
         }
     });
 }

@@ -1,28 +1,23 @@
 import { useGetUser, useUpdateUser } from "@/api/UserApi";
-import LoadingButton from "@/components/LoadingButton";
 import UserProfileForm from "@/forms/user-profile-form/UserProfileForm"
-import { toast } from "sonner";
 
 export default function UserProfilePage() {
     const {data:user, isLoading, isError} = useGetUser();
     const updateUserRequest = useUpdateUser();
 
     if(isLoading){
-        return(
-            <LoadingButton/>
-        )
+        return <p role="status" className="text-muted-foreground">Cargando perfil…</p>
     }
     if (isError || !user ){
-        toast.error("Error al cargar los datos del usuario")
-        return (
-            <span>No se pudieron obtener los datos del usuario</span>
-        )
+        return <p>No se pudieron obtener los datos del usuario. Recarga la página para intentarlo de nuevo.</p>
     }
 
     return(
-        <UserProfileForm
-        onSave={updateUserRequest.mutate}
-        getUser={user}/>
+        <div className="mx-auto max-w-xl">
+            <UserProfileForm
+                onSave={updateUserRequest.mutate}
+                getUser={user}/>
+        </div>
     )
 
 }

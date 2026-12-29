@@ -1,18 +1,14 @@
 export default function Footer() {
   return (
-    <div className="bg-blue-500 py-10">
-        <div className="container mx-auto flex flex-col
-                        md:flex-row justify-between items-center">
-            <span className="text-3xl text-white font-white font-bold tracking-tight">
-                AsistenteMapache.com
-            </span>
-            <span className="text-white font-bold tracking-tight
-                            flex gap-4">
-                <span>Copyright(©) 2026 Edgar De León Ortega</span>
-                <span>Políticas de privacidad</span>
-
-            </span>
+    <footer className="border-t bg-card py-6">
+        <div className="container mx-auto flex flex-col gap-2 px-4 text-sm
+                        text-muted-foreground sm:flex-row sm:justify-between">
+            <span>© 2026 Edgar De León Ortega</span>
+            <a href="https://github.com/degar098/app-itz-asistente-mapache-frontend"
+                className="underline underline-offset-4 hover:text-foreground">
+                Código en GitHub
+            </a>
         </div>
-    </div>
+    </footer>
   )
 }

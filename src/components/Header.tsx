@@ -1,27 +1,29 @@
 import {Link} from 'react-router';
 import MobileNav from './MobileNav';
 import MainNav from './MainNav';
+import RelojMini from './RelojMini';
+import ThemeToggle from './ThemeToggle';
 
 export default function Header(){
     return (
-        <div className='border-b-2 border-b-blue-800 py-10'>
+        <header className='border-b bg-card py-3'>
             <div className='container mx-auto flex
-                            justify-between items-center'>
-                <div>
-                    <Link to="/" className="text-3xl font-bold tracking-tight text-blue-500">
-                    Asistente
-                    </Link>
-                    <Link to="/" className="text-3xl font-bold tracking-tight text-black">
-                    Mapache
-                    </Link>
-                </div>
-                <div className='md:hidden'>
-                    <MobileNav/>
-                </div>
-                <div className='hidden md:block'>
-                    <MainNav/>
+                            justify-between items-center gap-3 px-4'>
+                <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight">
+                    <img src="/favicon.svg" alt="" className="size-9"/>
+                    <span className="max-sm:sr-only">Asistente Mapache</span>
+                </Link>
+                <div className='flex items-center gap-2'>
+                    <RelojMini/>
+                    <div className='hidden md:block'>
+                        <MainNav/>
+                    </div>
+                    <ThemeToggle/>
+                    <div className='md:hidden'>
+                        <MobileNav/>
+                    </div>
                 </div>
             </div>
-        </div>
+        </header>
     )
 }

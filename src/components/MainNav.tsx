@@ -1,35 +1,31 @@
-import { useAuth0 } from "@auth0/auth0-react";
 import { Button } from "./ui/button";
 import UserNameMenu from "./UserNameMenu";
-import { Link } from "react-router";
+import { NavLink } from "react-router";
+import { useSesion } from "@/auth/SesionContext";
+import { ENLACES } from "./enlaces";
 
 export default function MainNav() {
-    const { loginWithRedirect, isAuthenticated } = useAuth0();
+    const { login, isAuthenticated } = useSesion();
+
+    if (!isAuthenticated)
+        return (
+            <Button variant="ghost" className="font-bold" onClick={login}>
+                Iniciar sesión
+            </Button>
+        );
 
     return (
-        <span className="flex space-x-2 items-center">
-            {isAuthenticated && (
-                <>
-                <Link to="/tareas"
-                    className="font-bold hover:text-blue-500 px-2">
-                    Tareas
-                </Link>
-                <Link to="/pomodoro"
-                        className="font-bold hover:text-blue-500 px-2">
-                        Pomodoro
-                </Link>
-                </>
-
-            )}
-            {isAuthenticated ? (
-                <UserNameMenu />
-            ) : (
-                <Button variant="ghost"
-                    className="font-bold hover:text-blue-500 hover:bg-white"
-                    onClick={async () => await loginWithRedirect()}>
-                    Log In
-                </Button>
-            )}
-        </span>
+        <nav className="flex gap-1 items-center">
+            {ENLACES.map(({ a, texto }) => (
+                <NavLink
+                    key={a}
+                    to={a}
+                    className="rounded-md px-3 py-1.5 font-semibold hover:bg-muted aria-[current=page]:text-primary aria-[current=page]:underline aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-8"
+                >
+                    {texto}
+                </NavLink>
+            ))}
+            <UserNameMenu />
+        </nav>
     );
 }

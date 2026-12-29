@@ -1,101 +1,110 @@
-import { useForm, Controller } from 'react-hook-form';
+import { useState } from 'react';
+import { useForm, Controller, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
+import { ImagePlus } from 'lucide-react';
+import type { Categoria } from '@/api/types';
+import SelectNativo from '@/components/SelectNativo';
+import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 const formSchema = z.object({
-    titulo: z.string().min(1, 'El título es requerido'),
-    imageFile: z.instanceof(File).optional()
+    titulo: z.string().trim().min(1, 'Escribe qué tienes que hacer'),
+    categorias_id: z.string().optional(),
+    imageFile: z.instanceof(File)
+        .refine((f) => f.size <= 5 * 1024 * 1024, 'La imagen no puede pesar más de 5 MB')
+        .optional()
 });
 
 export type TareaFormData = z.infer<typeof formSchema>;
 
 type Props = {
-    onSave: (data: TareaFormData) => void;
+    categorias: Categoria[];
+    onSave: (data: TareaFormData, alGuardar: () => void) => void;
     isLoading?: boolean;
 };
 
-export default function TareaForm({ onSave, isLoading = false }: Props) {
+export default function TareaForm({ categorias, onSave, isLoading = false }: Props) {
+    // Cambiar la clave vacía el campo de archivo, que React no controla
+    const [claveArchivo, setClaveArchivo] = useState(0);
     const form = useForm<TareaFormData>({
-        defaultValues: { titulo: '', imageFile: undefined },
+        defaultValues: { titulo: '', categorias_id: '', imageFile: undefined },
         resolver: zodResolver(formSchema),
         mode: 'onSubmit'
     });
+    const imagen = useWatch({ control: form.control, name: 'imageFile' });
 
     function onSubmit(data: TareaFormData) {
-        onSave(data);
-        form.reset();
+        // Solo se limpia si se guardó, para no perder lo escrito
+        onSave(data, () => {
+            form.reset({ titulo: '', categorias_id: data.categorias_id, imageFile: undefined });
+            setClaveArchivo((n) => n + 1);
+        });
     }
 
     return (
-        <Card>
-            <form id="tarea-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 bg-gray-50 rounded-lg">
-                <CardHeader>
-                    <CardTitle>Nueva tarea</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <FieldGroup>
-                        <Controller
-                            name="titulo"
-                            control={form.control}
-                            render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid} className="mt-4">
-                                    <FieldLabel>Título</FieldLabel>
-                                    <Input
-                                        {...field}
-                                        aria-invalid={fieldState.invalid}
-                                        id="titulo"
-                                        placeholder="¿Qué tienes que hacer?"
-                                        className="bg-white"
-                                    />
-                                    {fieldState.invalid && (
-                                        <FieldError errors={[fieldState.error]} />
-                                    )}
-                                </Field>
-                            )}
+        <form onSubmit={form.handleSubmit(onSubmit)} className="rounded-lg bg-card p-4 ring-1 ring-border">
+            <Controller
+                name="titulo"
+                control={form.control}
+                render={({ field, fieldState }) => (
+                    <div>
+                        <label htmlFor="titulo" className="text-sm font-medium">Nueva tarea</label>
+                        <Input
+                            {...field}
+                            id="titulo"
+                            autoComplete="off"
+                            aria-invalid={fieldState.invalid}
+                            placeholder="¿Qué tienes que hacer?"
+                            className="mt-1.5 h-10"
                         />
-                        <Controller
-                            name="imageFile"
-                            control={form.control}
-                            render={({ field, fieldState }) => (
-                                <Field data-invalid={fieldState.invalid} className="mt-4">
-                                    <FieldLabel>Imagen de la tarea</FieldLabel>
-                                        <Input
-                                            id="imageFile"
-                                            type="file"
-                                            accept="image/*"
-                                            ref={field.ref}
-                                            className="bg-white"
-                                            onChange={(event) =>
-                                                field.onChange(
-                                                    event.target.files ? event.target.files[0] : undefined
-                                                )
-                                            }
-                                        />
-                                        {fieldState.invalid && (
-                                            <FieldError errors={[fieldState.error]} />
-                                        )}
-                                </Field>
-                                )}
-                        />
-                    </FieldGroup>
-                </CardContent>
-                <CardFooter className="mt-4">
-                    <Field orientation="horizontal">
-                        <Button
-                            type="submit"
-                            form="tarea-form"
-                            disabled={isLoading}
-                            className="bg-blue-500 text-white"
-                        >
-                            {isLoading ? 'Guardando...' : 'Agregar tarea'}
-                        </Button>
-                    </Field>
-                </CardFooter>
-            </form>
-        </Card>
+                        {fieldState.invalid && <FieldError className="mt-1.5" errors={[fieldState.error]} />}
+                    </div>
+                )}
+            />
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Controller
+                    name="categorias_id"
+                    control={form.control}
+                    render={({ field }) => (
+                        <SelectNativo {...field} aria-label="Categoría">
+                            <option value="">Sin categoría</option>
+                            {categorias.map((c) => (
+                                <option key={c._id} value={c._id}>{c.nombre}</option>
+                            ))}
+                        </SelectNativo>
+                    )}
+                />
+                <Controller
+                    name="imageFile"
+                    control={form.control}
+                    render={({ field, fieldState }) => (
+                        <>
+                            <input
+                                key={claveArchivo}
+                                id="imageFile"
+                                type="file"
+                                accept="image/*"
+                                className="peer sr-only"
+                                onChange={(e) => field.onChange(e.target.files?.[0])}
+                            />
+                            <label
+                                htmlFor="imageFile"
+                                className={cn(buttonVariants({ variant: 'ghost' }), 'cursor-pointer peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50')}
+                            >
+                                <ImagePlus />
+                                <span className="max-w-40 truncate">{imagen?.name ?? 'Agregar imagen'}</span>
+                            </label>
+                            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                        </>
+                    )}
+                />
+                <Button type="submit" disabled={isLoading} className="ml-auto px-4">
+                    {isLoading ? 'Guardando…' : 'Agregar tarea'}
+                </Button>
+            </div>
+        </form>
     );
 }
