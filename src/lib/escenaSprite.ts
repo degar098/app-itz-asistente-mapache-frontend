@@ -1,6 +1,6 @@
 import { ALTO, ANCHO, dibujar, PALETA } from './mapacheSprite';
 
-// Biblioteca del mapache: una cuadrícula de 96 x 68 pixeles armada con rectángulos.
+// La biblioteca de la portada, 96 x 68. Se pinta de atrás hacia adelante, lo último queda encima.
 export const ESCENA_ANCHO = 96;
 export const ESCENA_ALTO = 68;
 
@@ -60,7 +60,6 @@ function ventana(l: Lienzo) {
     rect(l, 8, 27, 17, 3, '#182244');
     rect(l, 10, 26, 6, 1, '#182244');
     rect(l, 19, 25, 4, 2, '#182244');
-    // cruz de la ventana y repisa
     rect(l, 16, 8, 1, 22, C.maderaClara);
     rect(l, 8, 19, 17, 1, C.maderaClara);
     rect(l, 4, 32, 25, 2, C.madera);
@@ -76,7 +75,7 @@ function librero(l: Lienzo) {
         while (x < 91) {
             const ancho = 2 + ((i * 7) % 2);
             const alto = 8 + ((i * 5) % 4);
-            // huecos para que no parezca una pared de libros
+            // salta uno de cada 9 para que haya huecos entre los libros
             if (i % 9 !== 7 && x + ancho <= 92) {
                 const color = LOMOS[(i * 3 + fila) % LOMOS.length];
                 rect(l, x, base - alto, ancho, alto, color);
@@ -120,7 +119,6 @@ function escritorio(l: Lienzo) {
     rect(l, 0, 53, ESCENA_ANCHO, 3, C.maderaClara);
     rect(l, 0, 56, ESCENA_ANCHO, 12, C.madera);
     rect(l, 0, 56, ESCENA_ANCHO, 1, C.maderaOscura);
-    // cajones
     for (const x of [6, 36, 66]) {
         rect(l, x, 59, 24, 7, C.maderaOscura);
         rect(l, x + 1, 60, 22, 5, C.maderaClara);
@@ -129,7 +127,7 @@ function escritorio(l: Lienzo) {
 }
 
 function objetos(l: Lienzo) {
-    // tomate temporizador
+    // tomate
     rect(l, 25, 47, 6, 6, C.contorno);
     rect(l, 24, 48, 8, 4, C.contorno);
     rect(l, 25, 48, 6, 4, C.rojo);
@@ -160,7 +158,7 @@ export function dibujarEscena(): Lienzo {
     escritorio(l);
     objetos(l);
 
-    // El mapache va al final para que su libro quede sobre el escritorio
+    // Al final, el libro se apoya sobre el escritorio
     const mapache = dibujar('concentrado');
     for (let y = 0; y < ALTO; y++)
         for (let x = 0; x < ANCHO; x++) {
@@ -170,16 +168,15 @@ export function dibujarEscena(): Lienzo {
     return l;
 }
 
-// Partes que se mueven, dibujadas encima de la escena
+// Lo que se mueve va aparte, Biblioteca.tsx lo dibuja encima con animaciones de CSS
 export const ESTRELLAS: [x: number, y: number][] = [[10, 10], [13, 16], [22, 22], [11, 23], [18, 24]];
 
-// Párpados del mapache, para que parpadee de vez en cuando
 export const PARPADOS = [
     { x: MAPACHE_X + 9, y: MAPACHE_Y + 10 },
     { x: MAPACHE_X + 20, y: MAPACHE_Y + 10 }
 ];
 
-// Hoja que pasa de un lado al otro del libro: derecha, centro e izquierda
+// Tres cuadros de la hoja al pasar: derecha, centro, izquierda
 export const HOJAS = [
     { x: MAPACHE_X + 18, y: MAPACHE_Y + 18, ancho: 3 },
     { x: MAPACHE_X + 15, y: MAPACHE_Y + 17, ancho: 2 },

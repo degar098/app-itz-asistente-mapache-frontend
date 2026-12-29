@@ -4,7 +4,7 @@ export type Sesion = {
     isAuthenticated: boolean;
     isLoading: boolean;
     demo: boolean;
-    // Identifica al usuario para separar sus datos guardados en el navegador
+    // sub de Auth0, o "demo". Va en la llave de localStorage para no mezclar cuentas
     clave: string;
     email?: string;
     login: () => void;

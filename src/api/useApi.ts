@@ -10,8 +10,7 @@ type Opciones = {
     error: string;
 };
 
-// Hace las peticiones a la API con el token del usuario.
-// En modo demo responde con datos guardados en el navegador.
+// Todas las peticiones pasan por aquí. En la demo no sale nada a la red, contesta demoApi.
 export function useApi() {
     const { demo, getToken } = useSesion();
 
@@ -24,6 +23,7 @@ export function useApi() {
                 method,
                 headers: {
                     Authorization: 'Bearer ' + (await getToken()),
+                    // con FormData el navegador pone el Content-Type, porque lleva el boundary
                     ...(!esFormulario && { 'Content-Type': 'application/json' })
                 },
                 body: esFormulario ? body : body === undefined ? undefined : JSON.stringify(body)

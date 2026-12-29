@@ -17,7 +17,7 @@ const AppRoutes = () => {
   const { theme } = useTheme();
 
   return (
-    // La clave reinicia el temporizador al cambiar de usuario
+    // key: al cambiar de cuenta se monta otro temporizador, si no se queda el del usuario anterior
     <PomodoroProvider key={clave} clave={clave}>
       <Routes>
         <Route path="/" element={<Layout><HomePage /></Layout>} />

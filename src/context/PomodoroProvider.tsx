@@ -4,12 +4,16 @@ import type { TipoSesion } from '@/api/types';
 import { notificar, prepararSonido, sonar } from '@/lib/avisos';
 import { DURACIONES, formatoReloj, PomodoroContext, type Fase } from './PomodoroContext';
 
+/*
+ * El temporizador vive aquí y no en PomodoroPage para que siga corriendo al cambiar de página.
+ * No resta segundos: guarda la hora en que termina (finEn) y lo que falta sale de comparar con
+ * el reloj. Así da igual si la pestaña se durmió o se recargó a la mitad.
+ */
 type Estado = {
     modo: TipoSesion;
     fase: Fase;
-    // Segundos que faltan cuando no está corriendo
+    // En segundos. Solo cuenta si no está corriendo
     restante: number;
-    // Momento exacto en que termina; así el reloj no se atrasa en segundo plano
     finEn: number | null;
     sesionId: string | null;
     tareaId: string | null;
@@ -35,7 +39,8 @@ function leer(clave: string): Estado {
     }
 }
 
-// Un worker sigue contando aunque la pestaña esté en segundo plano
+// setInterval en una pestaña oculta puede bajar a una vez por minuto, y el aviso llegaría tarde.
+// Dentro de un worker no lo frenan.
 function crearReloj(alSonar: () => void) {
     const url = URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 250)']));
     const worker = new Worker(url);
@@ -67,11 +72,12 @@ export default function PomodoroProvider({ clave, children }: Props) {
         try {
             localStorage.setItem(claveLocal, JSON.stringify(estado));
         } catch {
-            // Sin almacenamiento, el tiempo solo se pierde al recargar
+            // sin localStorage el tiempo se pierde al recargar, lo demás funciona
         }
     }, [claveLocal, estado]);
 
     const terminar = useCallback(() => {
+        // El worker alcanza a avisar más de una vez antes de que React lo detenga
         if (!sesionId || terminada.current === sesionId) return;
         terminada.current = sesionId;
 
@@ -142,7 +148,7 @@ export default function PomodoroProvider({ clave, children }: Props) {
         }));
     }, [actualizarSesion, sesionId]);
 
-    // Retoma la misma sesión en vez de crear otra en el historial
+    // La misma sesión pasa de pausado a activo, no se crea otra
     const continuar = useCallback(() => {
         prepararSonido();
         if (sesionId) actualizarSesion({ id: sesionId, estatus: 'activo' });

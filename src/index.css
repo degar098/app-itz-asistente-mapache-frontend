@@ -143,7 +143,7 @@
     }
 }
 
-/* Movimiento del mapache: a saltos, como en un juego de 16 bits */
+/* steps() en vez de una curva suave: el pixel art se ve raro si se desliza */
 @keyframes respirar {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(3%); }
@@ -155,7 +155,7 @@
 .mapache-respira { animation: respirar 2.4s steps(2, jump-none) infinite; }
 .mapache-brinca { animation: brincar 0.5s steps(2, jump-none) 8; }
 
-/* Escena de la biblioteca */
+/* Biblioteca de la portada */
 @keyframes parpadear {
   0%, 95% { opacity: 0; }
   96%, 99% { opacity: 1; }

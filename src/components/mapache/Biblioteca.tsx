@@ -8,7 +8,7 @@ import {
 } from '@/lib/escenaSprite';
 import { PALETA, tramos } from '@/lib/mapacheSprite';
 
-// La escena no cambia, así que se calcula una sola vez
+// Fuera del componente: es fija y son 6528 pixeles, no hace falta recorrerlos en cada render
 const PIXELES = tramos(dibujarEscena());
 
 export default function Biblioteca({ className }: { className?: string }) {

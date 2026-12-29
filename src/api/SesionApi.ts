@@ -36,7 +36,7 @@ export function useActualizarSesion() {
     });
 }
 
-// Sesiones del último año, de la más reciente a la más antigua
+// Un año alcanza para la racha y las gráficas. Vienen de la más nueva a la más vieja.
 export function useHistorialSesiones() {
     const api = useApi();
     const { isAuthenticated } = useSesion();

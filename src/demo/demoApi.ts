@@ -1,7 +1,7 @@
 import type { BackEndUser, Categoria, SesionPomodoro, Tarea } from '@/api/types';
 
-// Copia mínima de la API para probar la aplicación sin cuenta.
-// Los datos viven en la pestaña y se borran al cerrarla.
+// Imita al backend con las mismas rutas y respuestas. Todo vive en sessionStorage, así que
+// cada pestaña es una demo distinta y se borra al cerrarla.
 
 type Datos = {
     usuario: BackEndUser;
@@ -38,16 +38,16 @@ function datosIniciales(): Datos {
         tarea(4, 'Entregar el reporte de laboratorio', 'c1', true)
     ];
 
-    // Tareas a las que se les dedicó tiempo
+    // t3 (las libretas) no está: nadie le dedica un pomodoro a comprar libretas
     const estudiadas = ['t0', 't1', 't4', 't0', 't2', 't1'];
-    // Pomodoros por día, de hoy hacia atrás. El hueco muestra una racha rota.
+    // De hoy hacia atrás. El 0 del octavo lugar corta la racha en 7 días.
     const porDia = [2, 4, 3, 5, 2, 4, 6, 0, 3, 2, 5, 4, 0, 0, 3, 6, 4, 2, 5, 3, 4];
     const sesiones: SesionPomodoro[] = [];
     porDia.forEach((cantidad, diasAtras) => {
         for (let i = 0; i < cantidad; i++) {
             const inicia = new Date(hoy);
             inicia.setDate(hoy.getDate() - diasAtras);
-            // Las de hoy quedan en el pasado aunque sea de madrugada
+            // A las 4 pm fijas, las de hoy saldrían en el futuro si alguien abre la demo en la mañana
             if (diasAtras === 0) inicia.setTime(Math.max(inicia.setHours(0, 0, i), hoy.getTime() - (i + 1) * 30 * 60000));
             else inicia.setHours(16 + Math.floor(i / 2), (i % 2) * 30, 0, 0);
             sesiones.push({
@@ -86,10 +86,10 @@ function cargar(): Datos {
 
 function guardar() {
     try {
-        // Las imágenes locales dejan de existir al recargar, así que no se guardan
+        // imageUrl es un blob: y ya no sirve después de recargar
         sessionStorage.setItem(CLAVE, JSON.stringify(datos, (k, v) => (k === 'imageUrl' ? undefined : v)));
     } catch {
-        // Sin almacenamiento, los datos duran hasta recargar
+        // lleno o bloqueado, se queda en memoria
     }
 }
 

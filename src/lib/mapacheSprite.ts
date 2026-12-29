@@ -1,5 +1,6 @@
-// Mapache en pixel art: cada letra es un pixel de una cuadrícula de 32 x 26.
-// La cabeza es simétrica, así que solo se dibuja la mitad izquierda.
+// El mapache está dibujado aquí mismo: cada letra es un pixel de 32 x 26 y su color sale de
+// PALETA. De la cabeza solo está la mitad izquierda, la otra es el espejo. Los ánimos son el
+// mismo mapache con otros ojos, boca y accesorios encima.
 
 export type Animo =
     | 'normal'
@@ -61,7 +62,7 @@ const CUERPO = [
 
 type Punto = [x: number, y: number, color: string];
 
-// Pinta un bloque de texto a partir de una esquina; el punto es transparente.
+// El punto es transparente.
 function bloque(x0: number, y0: number, filas: string[]): Punto[] {
     return filas.flatMap((fila, dy) =>
         [...fila].flatMap((color, dx): Punto[] =>
@@ -78,7 +79,7 @@ const ojos = (izq: string[], der: string[] = izq) => [
     ...bloque(OJO_IZQ, 9, izq),
     ...bloque(OJO_DER, 9, der)
 ];
-// Ojos cerrados: un pixel más anchos para que se lean bien.
+// Cerrados llevan un pixel más de ancho, con 3 no se distinguían.
 const ojosCerrados = (filas: string[]) => [
     ...bloque(OJO_IZQ - 1, 9, filas),
     ...bloque(OJO_DER, 9, filas)
@@ -93,7 +94,6 @@ const DETALLES: Record<Animo, Punto[]> = {
     concentrado: [
         ...ojos(['...', 'wnn', 'wnn'], ['...', 'nnw', 'nnw']),
         ...boca(['..nn..', '..nn..', '......']),
-        // libro abierto
         ...bloque(8, 19, [
             'kkkkkkkkkkkkkkkk',
             'kbwwwwwkkwwwwwbk',
@@ -107,7 +107,6 @@ const DETALLES: Record<Animo, Punto[]> = {
     dormido: [
         ...ojosCerrados(['....', 'w..w', '.ww.']),
         ...boca(['..nn..', '..nn..', '......']),
-        // Zzz
         ...bloque(27, 6, ['bbb', '.b.', 'bbb']),
         ...bloque(28, 1, ['bbbb', '..b.', '.b..', 'bbbb'])
     ],
@@ -142,7 +141,6 @@ const DETALLES: Record<Animo, Punto[]> = {
     ]
 };
 
-// Devuelve la cuadrícula completa del mapache con el ánimo indicado.
 export function dibujar(animo: Animo): (string | null)[][] {
     const lienzo: (string | null)[][] = Array.from({ length: ALTO }, () =>
         Array<string | null>(ANCHO).fill(null)
@@ -159,7 +157,7 @@ export function dibujar(animo: Animo): (string | null)[][] {
     return lienzo;
 }
 
-// Une pixeles vecinos del mismo color para dibujar menos rectángulos.
+// Junta los pixeles seguidos del mismo color en un solo <rect>, para no llenar el DOM.
 export function tramos(lienzo: (string | null)[][]) {
     const lista: { x: number; y: number; ancho: number; color: string }[] = [];
     lienzo.forEach((fila, y) => {

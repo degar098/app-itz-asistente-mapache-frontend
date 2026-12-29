@@ -1,7 +1,6 @@
 import { Link, useLocation } from 'react-router';
 import { formatoReloj, usePomodoro } from '@/context/PomodoroContext';
 
-// Muestra el tiempo restante mientras navegas por otras páginas
 export default function RelojMini() {
     const { fase, segundos } = usePomodoro();
     const { pathname } = useLocation();

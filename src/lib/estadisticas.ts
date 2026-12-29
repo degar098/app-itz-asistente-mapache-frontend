@@ -2,7 +2,7 @@ import type { SesionPomodoro } from '@/api/types';
 
 export type Dia = { fecha: Date; clave: string; minutos: number; pomodoros: number };
 
-// Día en la hora local del usuario (toISOString usaría UTC y movería las noches)
+// No usar toISOString: da la fecha en UTC, y en México lo de las 6 pm en adelante caería en mañana
 export function claveDia(fecha: Date) {
     const dos = (n: number) => String(n).padStart(2, '0');
     return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
@@ -31,7 +31,7 @@ export function minutosPorDia(sesiones: SesionPomodoro[], dias: number, hoy = ne
     return lista;
 }
 
-// Días seguidos con al menos un pomodoro. Hoy no rompe la racha hasta que termine el día.
+// Si hoy todavía no hay pomodoros se cuenta desde ayer, para no marcar 0 cada mañana.
 export function calcularRacha(sesiones: SesionPomodoro[], hoy = new Date()) {
     const dias = new Set(pomodorosTerminados(sesiones).map((s) => claveDia(new Date(s.inicia))));
     let atras = dias.has(claveDia(hoy)) ? 0 : 1;

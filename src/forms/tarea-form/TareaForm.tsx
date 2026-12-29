@@ -27,7 +27,7 @@ type Props = {
 };
 
 export default function TareaForm({ categorias, onSave, isLoading = false }: Props) {
-    // Cambiar la clave vacía el campo de archivo, que React no controla
+    // Un input de archivo no se puede vaciar con value, así que se monta uno nuevo
     const [claveArchivo, setClaveArchivo] = useState(0);
     const form = useForm<TareaFormData>({
         defaultValues: { titulo: '', categorias_id: '', imageFile: undefined },
@@ -37,7 +37,7 @@ export default function TareaForm({ categorias, onSave, isLoading = false }: Pro
     const imagen = useWatch({ control: form.control, name: 'imageFile' });
 
     function onSubmit(data: TareaFormData) {
-        // Solo se limpia si se guardó, para no perder lo escrito
+        // Se limpia hasta que guarda; si falla la red no se pierde lo escrito
         onSave(data, () => {
             form.reset({ titulo: '', categorias_id: data.categorias_id, imageFile: undefined });
             setClaveArchivo((n) => n + 1);

@@ -1,12 +1,13 @@
 let audio: AudioContext | null = null;
 
-// El navegador solo permite sonido después de un clic, por eso se prepara al iniciar
+// Hay que llamarla desde un clic (Iniciar o Continuar). Si el AudioContext se crea hasta que
+// termina el tiempo, el navegador lo deja suspendido y no suena nada.
 export function prepararSonido() {
     audio ??= new AudioContext();
     void audio.resume();
 }
 
-// Tres notas cortas con onda cuadrada, como las de una consola antigua
+// Do, mi, sol en onda cuadrada, para que suene a consola vieja
 export function sonar() {
     if (!audio || audio.state !== 'running') return;
     [523, 659, 784].forEach((frecuencia, i) => {
@@ -31,6 +32,6 @@ export function notificar(titulo: string, texto: string) {
     try {
         new Notification(titulo, { body: texto, icon: '/favicon.svg', tag: 'pomodoro' });
     } catch {
-        // Chrome en Android no permite crear notificaciones así; queda el sonido
+        // Chrome en Android truena con new Notification(), pide un service worker
     }
 }

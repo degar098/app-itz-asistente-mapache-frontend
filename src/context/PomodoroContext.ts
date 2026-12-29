@@ -14,7 +14,7 @@ export type Pomodoro = {
     fase: Fase;
     segundos: number;
     tareaId: string | null;
-    // Pomodoros terminados en el ciclo actual de 4
+    // Cuántos van. Se reinicia después del descanso largo
     ciclo: number;
     iniciando: boolean;
     iniciar: () => void;

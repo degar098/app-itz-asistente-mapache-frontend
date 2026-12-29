@@ -21,7 +21,6 @@ type Props = {
     onFiltrar: (id: string | null) => void;
 };
 
-// Filtro por categoría, con formulario para crear y eliminar
 export default function Categorias({ categorias, filtro, onFiltrar }: Props) {
     const [creando, setCreando] = useState(false);
     const [nombre, setNombre] = useState('');

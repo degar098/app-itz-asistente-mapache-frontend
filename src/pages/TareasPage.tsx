@@ -52,7 +52,7 @@ export default function TareasPage() {
         );
     }
 
-    // Cambia una tarea de lugar entre las pendientes y guarda el orden completo
+    // posicion es dentro de las pendientes; las terminadas siempre van después
     function mover(id: string, posicion: number) {
         const ids = pendientes.map((t) => t._id);
         const actual = ids.indexOf(id);

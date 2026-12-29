@@ -49,7 +49,7 @@ export function useActualizarTarea() {
                 body: datos,
                 error: 'Error al actualizar la tarea'
             }),
-        // Muestra el cambio de inmediato y lo revierte si falla
+        // Optimista: si espera al servidor, la casilla tarda en marcarse
         onMutate: async ({ id, datos }) => {
             await queryClient.cancelQueries({ queryKey: CLAVE });
             const anteriores = queryClient.getQueryData<Tarea[]>(CLAVE);
@@ -73,7 +73,7 @@ export function useOrdenarTareas() {
     return useMutation({
         mutationFn: (ids: string[]) =>
             api('/api/task/orden', { method: 'PATCH', body: { ids }, error: 'Error al guardar el orden' }),
-        // Mueve la tarea de inmediato y la regresa a su lugar si falla
+        // Igual que arriba, si no la tarea brinca a su lugar viejo al soltarla
         onMutate: async (ids) => {
             await queryClient.cancelQueries({ queryKey: CLAVE });
             const anteriores = queryClient.getQueryData<Tarea[]>(CLAVE);

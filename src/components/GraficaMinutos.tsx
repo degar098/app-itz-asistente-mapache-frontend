@@ -6,7 +6,7 @@ const corta = new Intl.DateTimeFormat('es-MX', { weekday: 'short' });
 const media = new Intl.DateTimeFormat('es-MX', { day: 'numeric', month: 'short' });
 const larga = new Intl.DateTimeFormat('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
 
-// Redondea el máximo a un valor que se divida bien en dos partes
+// Tope del eje en minutos. Son valores que se ven bien a la mitad: 3 h -> 1 h 30 min
 function techo(maximo: number) {
     const pasos = [30, 60, 120, 180, 240, 360, 480, 600, 720, 960, 1440];
     return pasos.find((p) => p >= maximo) ?? maximo;

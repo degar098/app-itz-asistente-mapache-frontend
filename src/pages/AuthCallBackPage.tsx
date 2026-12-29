@@ -17,7 +17,8 @@ export default function AuthCallBackPage() {
             navigate('/', {replace: true});
             return;
         }
-        // Espera a que exista el usuario antes de pedir sus tareas
+        // Primero crear el usuario y luego navegar. Al revés, /tareas pide datos de alguien que
+        // todavía no existe y el backend contesta 401.
         hasCreatedUser.current=true;
         crearUsuario({auth0Id: user.sub, email: user.email})
             .then(()=>navigate('/tareas', {replace: true}))

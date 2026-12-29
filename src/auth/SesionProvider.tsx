@@ -19,11 +19,11 @@ function guardarDemo(activa: boolean) {
         if (activa) sessionStorage.setItem(CLAVE_DEMO, '1');
         else sessionStorage.removeItem(CLAVE_DEMO);
     } catch {
-        // Sin almacenamiento, la demo dura hasta recargar la página
+        // sessionStorage bloqueado: la demo funciona igual, solo no aguanta un F5
     }
 }
 
-// Une la sesión de Auth0 con el modo demo, que funciona sin cuenta ni servidor.
+// El resto de la app usa useSesion() y no useAuth0(), así no tiene que saber si está en la demo.
 export default function SesionProvider({ children }: { children: React.ReactNode }) {
     const auth = useAuth0();
     const queryClient = useQueryClient();
