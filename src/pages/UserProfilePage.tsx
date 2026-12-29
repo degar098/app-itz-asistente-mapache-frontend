@@ -1,15 +1,17 @@
 import { useGetUser, useUpdateUser } from "@/api/UserApi";
+import { useIdioma } from "@/i18n/IdiomaContext";
 import UserProfileForm from "@/forms/user-profile-form/UserProfileForm"
 
 export default function UserProfilePage() {
     const {data:user, isLoading, isError} = useGetUser();
+    const { t } = useIdioma();
     const updateUserRequest = useUpdateUser();
 
     if(isLoading){
-        return <p role="status" className="text-muted-foreground">Cargando perfil…</p>
+        return <p role="status" className="text-muted-foreground">{t.perfil.cargando}</p>
     }
     if (isError || !user ){
-        return <p>No se pudieron obtener los datos del usuario. Recarga la página para intentarlo de nuevo.</p>
+        return <p>{t.errores.cargarPerfil}</p>
     }
 
     return(

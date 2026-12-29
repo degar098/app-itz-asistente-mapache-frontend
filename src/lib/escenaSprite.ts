@@ -7,16 +7,35 @@ export const ESCENA_ALTO = 68;
 const MAPACHE_X = 32;
 const MAPACHE_Y = 27;
 
+export type Momento = 'dia' | 'noche';
+
+const LUZ = {
+    dia: {
+        pared: '#a9bfe3',
+        paredClara: '#b8cbea',
+        cielo: '#8fd3f7',
+        cerros: '#6fb36a',
+        cerrosClaros: '#8cc77e',
+        fondoLibrero: '#573a35',
+        foco: '#b9b2a3'
+    },
+    noche: {
+        pared: '#1c2342',
+        paredClara: '#232c52',
+        cielo: '#0e1530',
+        cerros: '#182244',
+        cerrosClaros: '#182244',
+        fondoLibrero: '#2f2030',
+        foco: '#fff1b8'
+    }
+};
+
+type Luz = (typeof LUZ)[Momento];
+
 const C = {
-    pared: '#1c2342',
-    paredClara: '#232c52',
-    cielo: '#0e1530',
-    luna: '#f6e9b8',
-    lunaSombra: '#d9c98f',
     madera: '#6e4631',
     maderaClara: '#8d5c3f',
     maderaOscura: '#4a2e24',
-    fondoLibrero: '#2f2030',
     laton: '#d6a548',
     lampara: '#2f9e5b',
     lamparaClara: '#5cc983',
@@ -49,25 +68,23 @@ function circulo(l: Lienzo, cx: number, cy: number, r: number, color: string) {
             if (x * x + y * y <= r * r + r * 0.6) rect(l, cx + x, cy + y, 1, 1, color);
 }
 
-function ventana(l: Lienzo) {
+// Sin sol ni luna: esos se mueven y los dibuja Biblioteca.tsx
+function ventana(l: Lienzo, luz: Luz) {
     rect(l, 5, 5, 23, 28, C.maderaOscura);
     rect(l, 6, 6, 21, 26, C.maderaClara);
-    rect(l, 8, 8, 17, 22, C.cielo);
-    circulo(l, 21, 13, 3, C.luna);
-    rect(l, 20, 12, 2, 1, C.lunaSombra);
-    rect(l, 22, 15, 1, 1, C.lunaSombra);
+    rect(l, 8, 8, 17, 22, luz.cielo);
     // cerros
-    rect(l, 8, 27, 17, 3, '#182244');
-    rect(l, 10, 26, 6, 1, '#182244');
-    rect(l, 19, 25, 4, 2, '#182244');
+    rect(l, 8, 27, 17, 3, luz.cerros);
+    rect(l, 10, 26, 6, 1, luz.cerrosClaros);
+    rect(l, 19, 25, 4, 2, luz.cerrosClaros);
     rect(l, 16, 8, 1, 22, C.maderaClara);
     rect(l, 8, 19, 17, 1, C.maderaClara);
     rect(l, 4, 32, 25, 2, C.madera);
 }
 
-function librero(l: Lienzo) {
+function librero(l: Lienzo, luz: Luz) {
     rect(l, 33, 2, 61, 50, C.maderaOscura);
-    rect(l, 35, 4, 57, 48, C.fondoLibrero);
+    rect(l, 35, 4, 57, 48, luz.fondoLibrero);
     const repisas = [17, 31, 45];
     repisas.forEach((base, fila) => {
         let x = 35;
@@ -102,7 +119,7 @@ function globo(l: Lienzo) {
     rect(l, 10, 50, 9, 2, C.laton);
 }
 
-function lampara(l: Lienzo) {
+function lampara(l: Lienzo, luz: Luz) {
     rect(l, 79, 39, 2, 12, C.laton);
     rect(l, 75, 50, 10, 2, C.laton);
     rect(l, 72, 33, 16, 1, C.contorno);
@@ -110,7 +127,7 @@ function lampara(l: Lienzo) {
     rect(l, 70, 35, 20, 3, C.lampara);
     rect(l, 73, 35, 5, 1, C.lamparaClara);
     rect(l, 70, 38, 20, 1, C.contorno);
-    rect(l, 74, 39, 12, 1, '#fff1b8');
+    rect(l, 74, 39, 12, 1, luz.foco);
     rect(l, 87, 39, 1, 4, C.laton);
 }
 
@@ -146,14 +163,15 @@ function objetos(l: Lienzo) {
     rect(l, 89, 47, 7, 1, C.papel);
 }
 
-export function dibujarEscena(): Lienzo {
+export function dibujarEscena(momento: Momento): Lienzo {
+    const luz = LUZ[momento];
     const l = crear();
-    rect(l, 0, 0, ESCENA_ANCHO, ESCENA_ALTO, C.pared);
-    for (let x = 2; x < 33; x += 6) rect(l, x, 0, 1, 52, C.paredClara);
-    ventana(l);
-    librero(l);
+    rect(l, 0, 0, ESCENA_ANCHO, ESCENA_ALTO, luz.pared);
+    for (let x = 2; x < 33; x += 6) rect(l, x, 0, 1, 52, luz.paredClara);
+    ventana(l, luz);
+    librero(l, luz);
     globo(l);
-    lampara(l);
+    lampara(l, luz);
 
     escritorio(l);
     objetos(l);
@@ -166,6 +184,12 @@ export function dibujarEscena(): Lienzo {
             if (color) l[MAPACHE_Y + y][MAPACHE_X + x] = color;
         }
     return l;
+}
+
+// Solo los pixeles que cambian de noche, para no dibujar la escena completa dos veces
+export function diferenciaNoche(): Lienzo {
+    const dia = dibujarEscena('dia');
+    return dibujarEscena('noche').map((fila, y) => fila.map((color, x) => (color === dia[y][x] ? null : color)));
 }
 
 // Lo que se mueve va aparte, Biblioteca.tsx lo dibuja encima con animaciones de CSS
@@ -182,3 +206,5 @@ export const HOJAS = [
     { x: MAPACHE_X + 15, y: MAPACHE_Y + 17, ancho: 2 },
     { x: MAPACHE_X + 11, y: MAPACHE_Y + 18, ancho: 3 }
 ];
+
+export const VENTANA = { x: 8, y: 8, ancho: 17, alto: 22 };

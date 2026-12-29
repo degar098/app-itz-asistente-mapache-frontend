@@ -143,6 +143,9 @@
     }
 }
 
+/* El japonés no lleva espacios y el navegador corta a media palabra. Solo Chrome, por ahora */
+:lang(ja) :is(h1, h2, h3, p) { word-break: auto-phrase; }
+
 /* steps() en vez de una curva suave: el pixel art se ve raro si se desliza */
 @keyframes respirar {
   0%, 100% { transform: translateY(0); }
@@ -177,10 +180,33 @@
 .escena-luz { animation: alumbrar 9s steps(1) infinite; }
 .escena-hoja { opacity: 0; animation: pasar-hoja 8s steps(1) infinite; }
 
+/* Sol y luna suben desde los cerros cada vez que cambia el modo */
+@keyframes amanecer {
+  from { transform: translateY(16px); }
+  to { transform: translateY(0); }
+}
+@keyframes oscurecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes flotar {
+  from { transform: translateX(-10px); }
+  to { transform: translateX(20px); }
+}
+.escena-astro { animation: amanecer 1.2s steps(16) both; }
+.escena-noche { animation: oscurecer 0.8s steps(5) both; }
+.escena-nube { animation: flotar 40s steps(30) infinite; }
+.escena-solo-noche { display: none; }
+.dark .escena-solo-noche { display: inline; }
+.dark .escena-solo-dia { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .mapache-respira,
   .mapache-brinca,
   .escena-parpados,
+  .escena-astro,
+  .escena-noche,
+  .escena-nube,
   .escena-estrella,
   .escena-luz,
   .escena-hoja { animation: none; }

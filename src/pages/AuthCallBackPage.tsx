@@ -1,11 +1,13 @@
 import { useCreateUser } from "@/api/UserApi";
 import Mapache from "@/components/mapache/Mapache";
+import { useIdioma } from "@/i18n/IdiomaContext";
 import { useAuth0 } from "@auth0/auth0-react";
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 
 export default function AuthCallBackPage() {
     const navigate = useNavigate();
+    const { t } = useIdioma();
     const {user, isLoading}=useAuth0();
     const {mutateAsync: crearUsuario} = useCreateUser();
 
@@ -27,7 +29,7 @@ export default function AuthCallBackPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4">
         <Mapache animo="normal" className="w-40"/>
-        <p role="status" className="text-muted-foreground">Preparando tu escritorio…</p>
+        <p role="status" className="text-muted-foreground">{t.perfil.preparando}</p>
     </div>
   )
 }

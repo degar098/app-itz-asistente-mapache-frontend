@@ -2,6 +2,7 @@ import {Link} from 'react-router';
 import MobileNav from './MobileNav';
 import MainNav from './MainNav';
 import RelojMini from './RelojMini';
+import SelectorIdioma from './SelectorIdioma';
 import ThemeToggle from './ThemeToggle';
 
 export default function Header(){
@@ -13,11 +14,12 @@ export default function Header(){
                     <img src="/favicon.svg" alt="" className="size-9"/>
                     <span className="max-sm:sr-only">Asistente Mapache</span>
                 </Link>
-                <div className='flex items-center gap-2'>
+                <div className='flex items-center gap-1 sm:gap-2'>
                     <RelojMini/>
                     <div className='hidden md:block'>
                         <MainNav/>
                     </div>
+                    <SelectorIdioma/>
                     <ThemeToggle/>
                     <div className='md:hidden'>
                         <MobileNav/>

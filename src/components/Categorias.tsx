@@ -2,18 +2,13 @@ import { useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { useCrearCategoria, useEliminarCategoria } from '@/api/CategoriaApi';
 import type { Categoria } from '@/api/types';
+import { useIdioma } from '@/i18n/IdiomaContext';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 
-const COLORES = [
-    { valor: '#3b82f6', nombre: 'Azul' },
-    { valor: '#3f9d5a', nombre: 'Verde' },
-    { valor: '#d9822b', nombre: 'Naranja' },
-    { valor: '#d6457f', nombre: 'Rosa' },
-    { valor: '#8b5cf6', nombre: 'Morado' },
-    { valor: '#6b7288', nombre: 'Gris' }
-];
+// Mismo orden que t.categorias.colores
+const COLORES = ['#3b82f6', '#3f9d5a', '#d9822b', '#d6457f', '#8b5cf6', '#6b7288'];
 
 type Props = {
     categorias: Categoria[];
@@ -22,9 +17,11 @@ type Props = {
 };
 
 export default function Categorias({ categorias, filtro, onFiltrar }: Props) {
+    const { t: textos } = useIdioma();
+    const t = textos.categorias;
     const [creando, setCreando] = useState(false);
     const [nombre, setNombre] = useState('');
-    const [color, setColor] = useState(COLORES[0].valor);
+    const [color, setColor] = useState(COLORES[0]);
     const { mutate: crear, isPending } = useCrearCategoria();
     const { mutate: eliminar } = useEliminarCategoria();
     const elegida = categorias.find((c) => c._id === filtro);
@@ -52,7 +49,7 @@ export default function Categorias({ categorias, filtro, onFiltrar }: Props) {
                     aria-pressed={filtro === null}
                     onClick={() => onFiltrar(null)}
                 >
-                    Todas
+                    {t.todas}
                 </Button>
                 {categorias.map((c) => (
                     <Button
@@ -67,7 +64,7 @@ export default function Categorias({ categorias, filtro, onFiltrar }: Props) {
                     </Button>
                 ))}
                 <Button size="sm" variant="ghost" aria-expanded={creando} onClick={() => setCreando(!creando)}>
-                    <Plus /> Nueva categoría
+                    <Plus /> {t.nueva}
                 </Button>
                 {elegida && (
                     <Button
@@ -75,12 +72,12 @@ export default function Categorias({ categorias, filtro, onFiltrar }: Props) {
                         variant="ghost"
                         className="ml-auto text-destructive"
                         onClick={() => {
-                            if (!confirm(`¿Eliminar la categoría "${elegida.nombre}"? Sus tareas se conservan.`)) return;
+                            if (!confirm(t.confirmar(elegida.nombre))) return;
                             eliminar(elegida._id);
                             onFiltrar(null);
                         }}
                     >
-                        <Trash2 /> Eliminar categoría
+                        <Trash2 /> {t.eliminar}
                     </Button>
                 )}
             </div>
@@ -92,29 +89,29 @@ export default function Categorias({ categorias, filtro, onFiltrar }: Props) {
                         onChange={(e) => setNombre(e.target.value)}
                         maxLength={30}
                         autoFocus
-                        aria-label="Nombre de la categoría"
-                        placeholder="Nombre"
+                        aria-label={t.nombre}
+                        placeholder={t.nombre}
                         className="w-44 bg-card"
                     />
-                    <div className="flex gap-1.5" role="radiogroup" aria-label="Color">
-                        {COLORES.map((c) => (
+                    <div className="flex gap-1.5" role="radiogroup" aria-label={t.color}>
+                        {COLORES.map((valor, i) => (
                             <button
-                                key={c.valor}
+                                key={valor}
                                 type="button"
                                 role="radio"
-                                aria-checked={color === c.valor}
-                                aria-label={c.nombre}
-                                title={c.nombre}
-                                onClick={() => setColor(c.valor)}
+                                aria-checked={color === valor}
+                                aria-label={t.colores[i]}
+                                title={t.colores[i]}
+                                onClick={() => setColor(valor)}
                                 className={cn(
                                     'size-7 rounded-sm ring-offset-2 ring-offset-muted',
-                                    color === c.valor && 'ring-2 ring-foreground'
+                                    color === valor && 'ring-2 ring-foreground'
                                 )}
-                                style={{ background: c.valor }}
+                                style={{ background: valor }}
                             />
                         ))}
                     </div>
-                    <Button type="submit" disabled={isPending || !nombre.trim()}>Crear categoría</Button>
+                    <Button type="submit" disabled={isPending || !nombre.trim()}>{t.crear}</Button>
                 </form>
             )}
         </div>

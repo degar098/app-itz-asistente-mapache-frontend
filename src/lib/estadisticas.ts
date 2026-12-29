@@ -1,4 +1,5 @@
 import type { SesionPomodoro } from '@/api/types';
+import type { Textos } from '@/i18n/es';
 
 export type Dia = { fecha: Date; clave: string; minutos: number; pomodoros: number };
 
@@ -51,9 +52,11 @@ export function pomodorosPorTarea(sesiones: SesionPomodoro[]) {
     return conteo;
 }
 
-export function formatoMinutos(minutos: number) {
-    const horas = Math.floor(minutos / 60);
+export function formatoMinutos(minutos: number, { horas, minutos: min, espacio }: Textos['estadisticas']) {
+    const h = Math.floor(minutos / 60);
     const resto = minutos % 60;
-    if (!horas) return `${resto} min`;
-    return resto ? `${horas} h ${resto} min` : `${horas} h`;
+    const partes = [];
+    if (h) partes.push(h + espacio + horas);
+    if (resto || !h) partes.push(resto + espacio + min);
+    return partes.join(espacio);
 }

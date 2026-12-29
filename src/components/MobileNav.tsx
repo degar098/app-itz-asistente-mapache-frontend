@@ -4,15 +4,17 @@ import { Separator } from "./ui/separator";
 import { Button } from "./ui/button";
 import MobileNavLinks from "./MobileNavLinks";
 import { useSesion } from "@/auth/SesionContext";
+import { useIdioma } from "@/i18n/IdiomaContext";
 import { useState } from "react";
 
 export default function MobileNav() {
+  const { t } = useIdioma();
   const { isAuthenticated, login, email } = useSesion();
   const [abierto, setAbierto] = useState(false);
 
   return (
     <Sheet open={abierto} onOpenChange={setAbierto}>
-      <SheetTrigger aria-label="Abrir menú" className="p-1.5">
+      <SheetTrigger aria-label={t.nav.abrirMenu} className="p-1.5">
         <Menu/>
       </SheetTrigger>
       <SheetContent className="gap-3 py-4">
@@ -22,13 +24,13 @@ export default function MobileNav() {
               <CircleUserRound className="shrink-0 text-primary"/>
               <span className="truncate">{email}</span>
             </>
-          ) : 'Te damos la bienvenida'}
+          ) : t.nav.bienvenida}
         </SheetTitle>
         <Separator/>
         {isAuthenticated ? (
           <MobileNavLinks alNavegar={() => setAbierto(false)}/>
         ) : (
-          <Button onClick={login} className="mx-5 font-bold">Iniciar sesión</Button>
+          <Button onClick={login} className="mx-5 font-bold">{t.nav.iniciarSesion}</Button>
         )}
       </SheetContent>
     </Sheet>

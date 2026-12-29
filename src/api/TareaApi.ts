@@ -2,6 +2,7 @@ import { useMutation, useQueryClient, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useSesion } from '@/auth/SesionContext';
 import { useApi } from './useApi';
+import { useIdioma } from '@/i18n/IdiomaContext';
 import type { Tarea, CrearTarea, ActualizarTarea } from './types';
 
 const CLAVE = ['tareas'];
@@ -12,17 +13,19 @@ const mostrarError = (err: Error) => {
 
 export function useGetTareas() {
     const api = useApi();
+    const { t } = useIdioma();
     const { isAuthenticated } = useSesion();
 
     return useQuery({
         queryKey: CLAVE,
-        queryFn: () => api<Tarea[]>('/api/task?limite=500', { error: 'Error al obtener las tareas' }),
+        queryFn: () => api<Tarea[]>('/api/task?limite=500', { error: t.errores.cargarTareas }),
         enabled: isAuthenticated
     });
 }
 
 export function useCrearTarea() {
     const api = useApi();
+    const { t } = useIdioma();
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -31,7 +34,7 @@ export function useCrearTarea() {
             body.append('titulo', datos.titulo);
             if (datos.categorias_id) body.append('categorias_id', datos.categorias_id);
             if (datos.imageFile) body.append('imageFile', datos.imageFile);
-            return api<Tarea>('/api/task', { method: 'POST', body, error: 'Error al crear la tarea' });
+            return api<Tarea>('/api/task', { method: 'POST', body, error: t.errores.crearTarea });
         },
         onError: mostrarError,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: CLAVE })
@@ -40,6 +43,7 @@ export function useCrearTarea() {
 
 export function useActualizarTarea() {
     const api = useApi();
+    const { t } = useIdioma();
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -47,14 +51,14 @@ export function useActualizarTarea() {
             api<Tarea>('/api/task/' + id, {
                 method: 'PATCH',
                 body: datos,
-                error: 'Error al actualizar la tarea'
+                error: t.errores.actualizarTarea
             }),
         // Optimista: si espera al servidor, la casilla tarda en marcarse
         onMutate: async ({ id, datos }) => {
             await queryClient.cancelQueries({ queryKey: CLAVE });
             const anteriores = queryClient.getQueryData<Tarea[]>(CLAVE);
             queryClient.setQueryData<Tarea[]>(CLAVE, (tareas) =>
-                tareas?.map((t) => (t._id === id ? { ...t, ...datos } : t))
+                tareas?.map((tarea) => (tarea._id === id ? { ...tarea, ...datos } : tarea))
             );
             return { anteriores };
         },
@@ -68,18 +72,22 @@ export function useActualizarTarea() {
 
 export function useOrdenarTareas() {
     const api = useApi();
+    const { t } = useIdioma();
     const queryClient = useQueryClient();
 
     return useMutation({
         mutationFn: (ids: string[]) =>
-            api('/api/task/orden', { method: 'PATCH', body: { ids }, error: 'Error al guardar el orden' }),
+            api('/api/task/orden', { method: 'PATCH', body: { ids }, error: t.errores.guardarOrden }),
         // Igual que arriba, si no la tarea brinca a su lugar viejo al soltarla
         onMutate: async (ids) => {
             await queryClient.cancelQueries({ queryKey: CLAVE });
             const anteriores = queryClient.getQueryData<Tarea[]>(CLAVE);
             queryClient.setQueryData<Tarea[]>(CLAVE, (tareas) =>
                 tareas
-                    ?.map((t) => ({ ...t, indice: ids.includes(t._id) ? ids.indexOf(t._id) : t.indice }))
+                    ?.map((tarea) => ({
+                        ...tarea,
+                        indice: ids.includes(tarea._id) ? ids.indexOf(tarea._id) : tarea.indice
+                    }))
                     .sort((a, b) => a.indice - b.indice)
             );
             return { anteriores };
@@ -94,14 +102,15 @@ export function useOrdenarTareas() {
 
 export function useEliminarTarea() {
     const api = useApi();
+    const { t } = useIdioma();
     const queryClient = useQueryClient();
 
     return useMutation({
         mutationFn: (id: string) =>
-            api('/api/task/' + id, { method: 'DELETE', error: 'Error al eliminar la tarea' }),
+            api('/api/task/' + id, { method: 'DELETE', error: t.errores.eliminarTarea }),
         onError: mostrarError,
         onSuccess: () => {
-            toast.success('Tarea eliminada');
+            toast.success(t.tareas.eliminada);
             queryClient.invalidateQueries({ queryKey: CLAVE });
         }
     });

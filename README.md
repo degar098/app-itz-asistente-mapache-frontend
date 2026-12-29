@@ -2,7 +2,10 @@
 
 Aplicación web de productividad para estudiantes: tareas, técnica Pomodoro y un mapache en pixel art que reacciona a tu constancia.
 
-![Portada con el mapache leyendo en su biblioteca](docs/inicio.webp)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/inicio-oscuro.webp">
+  <img src="docs/inicio.webp" alt="Portada con el mapache leyendo en su biblioteca">
+</picture>
 
 **API:** [degar098/app-itz-asistente-mapache-backend](https://github.com/degar098/app-itz-asistente-mapache-backend)
 
@@ -19,17 +22,22 @@ Aplicación web de productividad para estudiantes: tareas, técnica Pomodoro y u
 - **Temporizador Pomodoro** ligado a una tarea. Sigue contando al cambiar de página, conserva el tiempo al recargar, avisa con sonido y notificación, y propone el descanso que sigue.
 - **Tareas** con categorías de color, imagen opcional y orden personalizado, arrastrando o con botones.
 - **Estadísticas:** racha, minutos de estudio por día y tareas con más pomodoros.
-- **Modo claro y oscuro**, diseño adaptable a celular y navegación con teclado.
+- **Modo claro y oscuro:** en la portada sale el sol o la luna según el modo, y la lámpara se enciende de noche.
+- **7 idiomas:** español, inglés, alemán, francés, italiano, chino y japonés. Toma el del navegador y se puede cambiar en el encabezado.
+- **Diseño adaptable** a celular y navegación con teclado.
 - **Inicio de sesión con Auth0** y rutas protegidas.
 
 | Pomodoro | Tareas | Estadísticas |
 | --- | --- | --- |
 | ![Temporizador con el mapache leyendo](docs/pomodoro.webp) | ![Lista de tareas](docs/tareas.webp) | ![Estadísticas en modo oscuro](docs/estadisticas.webp) |
 
+![La biblioteca pasa del día a la noche al cambiar de modo](docs/dia-y-noche.gif)
+
 ## Detalles técnicos
 
 - **Reloj exacto en segundo plano:** guarda la hora en que termina la sesión en vez de restar segundos, y usa un Web Worker porque el navegador frena los temporizadores de las pestañas ocultas.
 - **Ilustraciones dibujadas con código:** el mapache y su biblioteca son cuadrículas de pixeles que se convierten en SVG animado, sin archivos de imagen. Las animaciones respetan la preferencia de movimiento reducido.
+- **Traducciones sin dependencias:** el español define el tipo y los otros seis idiomas lo cumplen, así que si falta un texto el proyecto no compila.
 - **Demo intercambiable:** todas las peticiones pasan por un solo hook, `useApi`, que en modo demo responde con datos locales.
 - **Cambios inmediatos:** al completar u ordenar tareas, la interfaz se actualiza al instante y se revierte si el servidor falla.
 
@@ -55,6 +63,7 @@ src/
 ├── context/      # Temporizador Pomodoro compartido entre páginas
 ├── demo/         # Datos y respuestas locales de la demo
 ├── forms/        # Formularios de tareas y de perfil
+├── i18n/         # Textos en los 7 idiomas
 ├── layouts/      # Estructura general de las páginas
 ├── lib/          # Estadísticas, avisos y dibujo del mapache
 ├── pages/        # Inicio, tareas, Pomodoro, estadísticas y perfil

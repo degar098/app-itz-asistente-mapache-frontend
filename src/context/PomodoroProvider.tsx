@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useActualizarSesion, useIniciarSesion } from '@/api/SesionApi';
 import type { TipoSesion } from '@/api/types';
+import { useIdioma } from '@/i18n/IdiomaContext';
 import { notificar, prepararSonido, sonar } from '@/lib/avisos';
 import { DURACIONES, formatoReloj, PomodoroContext, type Fase } from './PomodoroContext';
 
@@ -57,6 +58,7 @@ export default function PomodoroProvider({ clave, children }: Props) {
     const claveLocal = 'mapache-pomodoro:' + clave;
     const [estado, setEstado] = useState(() => leer(claveLocal));
     const [ahora, setAhora] = useState(() => Date.now());
+    const { t } = useIdioma();
     const terminada = useRef<string | null>(null);
 
     const { mutate: crearSesion, isPending: iniciando } = useIniciarSesion();
@@ -83,8 +85,8 @@ export default function PomodoroProvider({ clave, children }: Props) {
 
         actualizarSesion({ id: sesionId, estatus: 'completado' });
         sonar();
-        if (modo === 'trabajo') notificar('¡Pomodoro terminado!', 'El mapache dice que te ganaste un descanso.');
-        else notificar('Se acabó el descanso', 'El mapache ya abrió su libro. ¿Seguimos?');
+        if (modo === 'trabajo') notificar(t.avisos.trabajoTitulo, t.avisos.trabajoTexto);
+        else notificar(t.avisos.descansoTitulo, t.avisos.descansoTexto);
 
         setEstado((e) => {
             const ciclo = e.modo === 'trabajo' ? e.ciclo + 1 : e.modo === 'descanso largo' ? 0 : e.ciclo;
@@ -100,7 +102,7 @@ export default function PomodoroProvider({ clave, children }: Props) {
                 ciclo
             };
         });
-    }, [sesionId, modo, actualizarSesion]);
+    }, [sesionId, modo, actualizarSesion, t]);
 
     useEffect(() => {
         if (fase !== 'corriendo' || !finEn) return;

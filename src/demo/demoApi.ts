@@ -1,4 +1,6 @@
 import type { BackEndUser, Categoria, SesionPomodoro, Tarea } from '@/api/types';
+import { es, type Textos } from '@/i18n/es';
+import { TEXTOS } from '@/i18n/idiomas';
 
 // Imita al backend con las mismas rutas y respuestas. Todo vive en sessionStorage, así que
 // cada pestaña es una demo distinta y se borra al cerrarla.
@@ -13,17 +15,19 @@ type Datos = {
 const CLAVE = 'mapache-demo-datos';
 const nuevoId = () => crypto.randomUUID();
 
+let textos: Textos['demo'] = es.demo;
+
 function datosIniciales(): Datos {
     const categorias: Categoria[] = [
-        { _id: 'c1', nombre: 'Escuela', color: '#3b82f6' },
-        { _id: 'c2', nombre: 'Proyecto', color: '#3f9d5a' },
-        { _id: 'c3', nombre: 'Personal', color: '#d9822b' }
+        { _id: 'c1', nombre: textos.categorias[0], color: '#3b82f6' },
+        { _id: 'c2', nombre: textos.categorias[1], color: '#3f9d5a' },
+        { _id: 'c3', nombre: textos.categorias[2], color: '#d9822b' }
     ];
 
     const hoy = new Date();
-    const tarea = (n: number, titulo: string, categoria?: string, lista = false): Tarea => ({
+    const tarea = (n: number, categoria: string, lista = false): Tarea => ({
         _id: 't' + n,
-        titulo,
+        titulo: textos.tareas[n],
         estatus: lista ? 'completado' : 'pendiente',
         categorias_id: categoria,
         indice: n,
@@ -31,11 +35,11 @@ function datosIniciales(): Datos {
         completado: lista ? hoy.toISOString() : null
     });
     const tareas = [
-        tarea(0, 'Estudiar para el examen de redes', 'c1'),
-        tarea(1, 'Terminar el diagrama de la base de datos', 'c2'),
-        tarea(2, 'Leer el capítulo 4 de sistemas operativos', 'c1'),
-        tarea(3, 'Comprar libretas', 'c3'),
-        tarea(4, 'Entregar el reporte de laboratorio', 'c1', true)
+        tarea(0, 'c1'),
+        tarea(1, 'c2'),
+        tarea(2, 'c1'),
+        tarea(3, 'c3'),
+        tarea(4, 'c1', true)
     ];
 
     // t3 (las libretas) no está: nadie le dedica un pomodoro a comprar libretas
@@ -63,7 +67,7 @@ function datosIniciales(): Datos {
     });
 
     return {
-        usuario: { _id: 'u1', email: 'demo@asistentemapache.com', name: 'Mapache de prueba', controlnum: '12345678' },
+        usuario: { _id: 'u1', email: 'demo@asistentemapache.com', name: textos.usuario, controlnum: '12345678' },
         categorias,
         tareas,
         sesiones
@@ -93,8 +97,26 @@ function guardar() {
     }
 }
 
-export function reiniciarDemo() {
+export function reiniciarDemo(nuevos: Textos['demo']) {
+    textos = nuevos;
     datos = datosIniciales();
+    guardar();
+}
+
+// Al cambiar de idioma traduce solo lo que venía de ejemplo. Lo que escribió la persona se queda.
+export function traducirDemo(nuevos: Textos['demo']) {
+    const d = cargar();
+    const idiomas = Object.values(TEXTOS).map((t) => t.demo);
+    d.tareas.forEach((tarea) => {
+        const n = nuevos.tareas.findIndex((_, i) => idiomas.some((t) => t.tareas[i] === tarea.titulo));
+        if (n >= 0) tarea.titulo = nuevos.tareas[n];
+    });
+    d.categorias.forEach((categoria) => {
+        const n = nuevos.categorias.findIndex((_, i) => idiomas.some((t) => t.categorias[i] === categoria.nombre));
+        if (n >= 0) categoria.nombre = nuevos.categorias[n];
+    });
+    if (idiomas.some((t) => t.usuario === d.usuario.name)) d.usuario.name = nuevos.usuario;
+    textos = nuevos;
     guardar();
 }
 

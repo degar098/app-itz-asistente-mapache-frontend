@@ -1,5 +1,5 @@
 export const ENLACES = [
-    { a: '/tareas', texto: 'Tareas' },
-    { a: '/pomodoro', texto: 'Pomodoro' },
-    { a: '/estadisticas', texto: 'Estadísticas' }
-];
+    { a: '/tareas', texto: 'tareas' },
+    { a: '/pomodoro', texto: 'pomodoro' },
+    { a: '/estadisticas', texto: 'estadisticas' }
+] as const;

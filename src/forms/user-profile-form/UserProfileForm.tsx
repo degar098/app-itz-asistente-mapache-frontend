@@ -7,14 +7,15 @@ import { Field, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { type BackEndUser } from '@/api/types';
+import { useIdioma } from '@/i18n/IdiomaContext';
 import { useEffect } from 'react';
 
 const formSchema=z.object({
     email: z.string().optional(),
-    name: z.string("El nombre debe ser requerido")
-    .min(3,'El nombre debe tener al menos 3 caracteres'),
-    controlnum: z.string('El numero de control es requerido')
-    .regex(/^\d{8}$/,"El numero de control debe tener 8 digitos")
+    name: z.string('nombreCorto').trim()
+    .min(2,'nombreCorto'),
+    controlnum: z.string('controlInvalido')
+    .regex(/^\d{8}$/,'controlInvalido')
 });
 
 export type UserFormData = z.infer<typeof formSchema>;
@@ -22,17 +23,18 @@ export type UserFormData = z.infer<typeof formSchema>;
 type Props= {
     onSave: (userProfileData: UserFormData)=>void;
     getUser: BackEndUser;
-    title?:string;
-    buttonText?:string
 }
 
 export default function UserProfileForm(
     {
         onSave, 
-        getUser,
-        title="Perfil",
-        buttonText="Guardar cambios"
+        getUser
     }:Props) {
+    const { t: textos } = useIdioma();
+    const t = textos.perfil;
+    const mensaje = (error?: {message?: string}) => [
+        {message: t[error?.message as 'nombreCorto' | 'controlInvalido']}
+    ];
     const form = useForm<UserFormData>({
         defaultValues:{
             email: '',
@@ -59,10 +61,10 @@ export default function UserProfileForm(
         >
             <CardHeader>
                 <CardTitle>
-                   {title}
+                   {t.titulo}
                 </CardTitle>
                 <CardDescription>
-                    Consulta y cambia la información de tu perfil aquí
+                    {t.descripcion}
                 </CardDescription>
             </CardHeader>
                 <CardContent>              
@@ -73,7 +75,7 @@ export default function UserProfileForm(
                                             <Field data-invalid={fieldState.invalid}
                                                     className='mt-4'
                                                 >
-                                                <FieldLabel htmlFor="email">Correo</FieldLabel>
+                                                <FieldLabel htmlFor="email">{t.correo}</FieldLabel>
                                                 <Input {...field}
                                                         aria-invalid={fieldState.invalid}
                                                         id="email"
@@ -82,7 +84,7 @@ export default function UserProfileForm(
                                                         
                                                         />
                                                 { fieldState.invalid && (
-                                                <FieldError errors={[fieldState.error]}
+                                                <FieldError errors={mensaje(fieldState.error)}
                                                 />
                                             )}
                                             </Field>
@@ -96,15 +98,15 @@ export default function UserProfileForm(
                                             <Field data-invalid={fieldState.invalid}
                                                     className='mt-4'
                                                 >
-                                                <FieldLabel htmlFor="name">Nombre</FieldLabel>
+                                                <FieldLabel htmlFor="name">{t.nombre}</FieldLabel>
                                                 <Input {...field}
                                                         aria-invalid={fieldState.invalid}
                                                         id="name"
-                                                        placeholder='Teclea tu nombre'
+                                                        placeholder={t.escribeNombre}
                                                         
                                                         />
                                                 { fieldState.invalid && (
-                                                <FieldError errors={[fieldState.error]}
+                                                <FieldError errors={mensaje(fieldState.error)}
                                                 />
                                             )}
                                             </Field>
@@ -118,15 +120,15 @@ export default function UserProfileForm(
                                             <Field data-invalid={fieldState.invalid}
                                                     className='mt-4'
                                                 >
-                                                <FieldLabel htmlFor="controlnum">Número de control</FieldLabel>
+                                                <FieldLabel htmlFor="controlnum">{t.control}</FieldLabel>
                                                 <Input {...field}
                                                         aria-invalid={fieldState.invalid}
                                                         id="controlnum"
-                                                        placeholder='Teclea tu numero de control'
+                                                        placeholder={t.escribeControl}
                                                         
                                                         />
                                                 { fieldState.invalid && (
-                                                <FieldError errors={[fieldState.error]}
+                                                <FieldError errors={mensaje(fieldState.error)}
                                                 />
                                             )}
                                             </Field>
@@ -138,7 +140,7 @@ export default function UserProfileForm(
                             <Button type="submit"
                                     form="user-profile-form"
                                     >
-                                {buttonText}
+                                {t.guardar}
                             </Button>
                         </Field>
                     </CardFooter>

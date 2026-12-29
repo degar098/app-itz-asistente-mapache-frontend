@@ -8,13 +8,15 @@ import SelectNativo from '@/components/SelectNativo';
 import { FieldError } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { useIdioma } from '@/i18n/IdiomaContext';
 import { cn } from '@/lib/utils';
 
+// Los mensajes son llaves de i18n; así el error también cambia si cambian de idioma
 const formSchema = z.object({
-    titulo: z.string().trim().min(1, 'Escribe qué tienes que hacer'),
+    titulo: z.string().trim().min(1, 'faltaTitulo'),
     categorias_id: z.string().optional(),
     imageFile: z.instanceof(File)
-        .refine((f) => f.size <= 5 * 1024 * 1024, 'La imagen no puede pesar más de 5 MB')
+        .refine((f) => f.size <= 5 * 1024 * 1024, 'imagenGrande')
         .optional()
 });
 
@@ -29,6 +31,10 @@ type Props = {
 export default function TareaForm({ categorias, onSave, isLoading = false }: Props) {
     // Un input de archivo no se puede vaciar con value, así que se monta uno nuevo
     const [claveArchivo, setClaveArchivo] = useState(0);
+    const { t } = useIdioma();
+    const mensaje = (error?: { message?: string }) => [
+        { message: t.tareas[error?.message as 'faltaTitulo' | 'imagenGrande'] }
+    ];
     const form = useForm<TareaFormData>({
         defaultValues: { titulo: '', categorias_id: '', imageFile: undefined },
         resolver: zodResolver(formSchema),
@@ -51,16 +57,16 @@ export default function TareaForm({ categorias, onSave, isLoading = false }: Pro
                 control={form.control}
                 render={({ field, fieldState }) => (
                     <div>
-                        <label htmlFor="titulo" className="text-sm font-medium">Nueva tarea</label>
+                        <label htmlFor="titulo" className="text-sm font-medium">{t.tareas.nueva}</label>
                         <Input
                             {...field}
                             id="titulo"
                             autoComplete="off"
                             aria-invalid={fieldState.invalid}
-                            placeholder="¿Qué tienes que hacer?"
+                            placeholder={t.tareas.queHacer}
                             className="mt-1.5 h-10"
                         />
-                        {fieldState.invalid && <FieldError className="mt-1.5" errors={[fieldState.error]} />}
+                        {fieldState.invalid && <FieldError className="mt-1.5" errors={mensaje(fieldState.error)} />}
                     </div>
                 )}
             />
@@ -69,8 +75,8 @@ export default function TareaForm({ categorias, onSave, isLoading = false }: Pro
                     name="categorias_id"
                     control={form.control}
                     render={({ field }) => (
-                        <SelectNativo {...field} aria-label="Categoría">
-                            <option value="">Sin categoría</option>
+                        <SelectNativo {...field} aria-label={t.categorias.categoria}>
+                            <option value="">{t.categorias.ninguna}</option>
                             {categorias.map((c) => (
                                 <option key={c._id} value={c._id}>{c.nombre}</option>
                             ))}
@@ -95,14 +101,14 @@ export default function TareaForm({ categorias, onSave, isLoading = false }: Pro
                                 className={cn(buttonVariants({ variant: 'ghost' }), 'cursor-pointer peer-focus-visible:ring-3 peer-focus-visible:ring-ring/50')}
                             >
                                 <ImagePlus />
-                                <span className="max-w-40 truncate">{imagen?.name ?? 'Agregar imagen'}</span>
+                                <span className="max-w-40 truncate">{imagen?.name ?? t.tareas.agregarImagen}</span>
                             </label>
-                            {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+                            {fieldState.invalid && <FieldError errors={mensaje(fieldState.error)} />}
                         </>
                     )}
                 />
                 <Button type="submit" disabled={isLoading} className="ml-auto px-4">
-                    {isLoading ? 'Guardando…' : 'Agregar tarea'}
+                    {isLoading ? t.tareas.guardando : t.tareas.agregar}
                 </Button>
             </div>
         </form>

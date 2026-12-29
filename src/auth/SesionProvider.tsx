@@ -1,7 +1,8 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useQueryClient } from '@tanstack/react-query';
-import { reiniciarDemo } from '@/demo/demoApi';
+import { reiniciarDemo, traducirDemo } from '@/demo/demoApi';
+import { useIdioma } from '@/i18n/IdiomaContext';
 import { SesionContext } from './SesionContext';
 
 const CLAVE_DEMO = 'mapache-demo';
@@ -27,6 +28,7 @@ function guardarDemo(activa: boolean) {
 export default function SesionProvider({ children }: { children: React.ReactNode }) {
     const auth = useAuth0();
     const queryClient = useQueryClient();
+    const { t } = useIdioma();
     const [demoActiva, setDemoActiva] = useState(leerDemo);
     const demo = demoActiva && !auth.isAuthenticated;
 
@@ -38,11 +40,17 @@ export default function SesionProvider({ children }: { children: React.ReactNode
     }, [loginWithRedirect]);
 
     const entrarDemo = useCallback(() => {
-        reiniciarDemo();
+        reiniciarDemo(t.demo);
         queryClient.clear();
         guardarDemo(true);
         setDemoActiva(true);
-    }, [queryClient]);
+    }, [queryClient, t]);
+
+    useEffect(() => {
+        if (!demo) return;
+        traducirDemo(t.demo);
+        void queryClient.invalidateQueries();
+    }, [demo, t, queryClient]);
 
     const logout = useCallback(() => {
         queryClient.clear();
@@ -60,13 +68,13 @@ export default function SesionProvider({ children }: { children: React.ReactNode
             isLoading: !demo && auth.isLoading,
             demo,
             clave: demo ? 'demo' : (auth.user?.sub ?? 'anonimo'),
-            email: demo ? 'Mapache de prueba' : auth.user?.email,
+            email: demo ? t.demo.usuario : auth.user?.email,
             login,
             logout,
             entrarDemo,
             getToken: () => getAccessTokenSilently()
         }),
-        [demo, auth.isAuthenticated, auth.isLoading, auth.user, login, logout, entrarDemo, getAccessTokenSilently]
+        [demo, t, auth.isAuthenticated, auth.isLoading, auth.user, login, logout, entrarDemo, getAccessTokenSilently]
     );
 
     return <SesionContext.Provider value={valor}>{children}</SesionContext.Provider>;

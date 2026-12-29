@@ -1,19 +1,12 @@
 import { useMemo } from 'react';
+import { useIdioma } from '@/i18n/IdiomaContext';
 import { cn } from '@/lib/utils';
 import { ALTO, ANCHO, dibujar, tramos, type Animo } from '@/lib/mapacheSprite';
-
-const DESCRIPCION: Record<Animo, string> = {
-    normal: 'Mapache tranquilo',
-    concentrado: 'Mapache leyendo concentrado',
-    dormido: 'Mapache dormido',
-    feliz: 'Mapache celebrando',
-    triste: 'Mapache triste',
-    pausado: 'Mapache esperando con un tomate'
-};
 
 type Props = { animo: Animo; className?: string };
 
 export default function Mapache({ animo, className }: Props) {
+    const { t } = useIdioma();
     const pixeles = useMemo(() => tramos(dibujar(animo)), [animo]);
 
     return (
@@ -21,7 +14,7 @@ export default function Mapache({ animo, className }: Props) {
             viewBox={`0 0 ${ANCHO} ${ALTO}`}
             shapeRendering="crispEdges"
             role="img"
-            aria-label={DESCRIPCION[animo]}
+            aria-label={t.mapache[animo]}
             className={cn(animo === 'feliz' ? 'mapache-brinca' : 'mapache-respira', className)}
         >
             {pixeles.map((p) => (

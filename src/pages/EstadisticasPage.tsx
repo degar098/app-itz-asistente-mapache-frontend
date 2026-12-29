@@ -5,6 +5,7 @@ import { useGetTareas } from '@/api/TareaApi';
 import GraficaMinutos from '@/components/GraficaMinutos';
 import Mapache from '@/components/mapache/Mapache';
 import { Button } from '@/components/ui/button';
+import { useIdioma } from '@/i18n/IdiomaContext';
 import { calcularRacha, formatoMinutos, minutosPorDia, pomodorosPorTarea } from '@/lib/estadisticas';
 
 const RANGOS = [7, 30];
@@ -13,14 +14,16 @@ export default function EstadisticasPage() {
     const { data: sesiones, isLoading, isError, refetch } = useHistorialSesiones();
     const { data: tareas } = useGetTareas();
     const [rango, setRango] = useState(7);
+    const { t: textos } = useIdioma();
+    const t = textos.estadisticas;
     const navigate = useNavigate();
 
-    if (isLoading) return <p role="status" className="text-muted-foreground">Cargando estadísticas…</p>;
+    if (isLoading) return <p role="status" className="text-muted-foreground">{t.cargando}</p>;
     if (isError || !sesiones)
         return (
             <div>
-                <p>No se pudieron cargar tus estadísticas.</p>
-                <Button variant="outline" className="mt-3" onClick={() => refetch()}>Intentar de nuevo</Button>
+                <p>{textos.errores.cargarEstadisticas}</p>
+                <Button variant="outline" className="mt-3" onClick={() => refetch()}>{textos.tareas.reintentar}</Button>
             </div>
         );
 
@@ -31,8 +34,8 @@ export default function EstadisticasPage() {
     const primerDia = dias[0].fecha.getTime();
     const conteo = pomodorosPorTarea(sesiones.filter((s) => new Date(s.inicia).getTime() >= primerDia));
     const ranking = (tareas ?? [])
-        .map((t) => ({ id: t._id, titulo: t.titulo, total: conteo.get(t._id) ?? 0 }))
-        .filter((t) => t.total > 0)
+        .map((tarea) => ({ id: tarea._id, titulo: tarea.titulo, total: conteo.get(tarea._id) ?? 0 }))
+        .filter((tarea) => tarea.total > 0)
         .sort((a, b) => b.total - a.total)
         .slice(0, 5);
     const mayor = ranking[0]?.total ?? 1;
@@ -40,12 +43,12 @@ export default function EstadisticasPage() {
     return (
         <div className="mx-auto flex max-w-4xl flex-col gap-10">
             <div className="flex flex-wrap items-end justify-between gap-4">
-                <h1 className="text-3xl font-bold tracking-tight">Estadísticas</h1>
-                <div className="flex gap-1" role="group" aria-label="Periodo">
+                <h1 className="text-3xl font-bold tracking-tight">{textos.nav.estadisticas}</h1>
+                <div className="flex gap-1" role="group" aria-label={t.periodo}>
                     {RANGOS.map((r) => (
                         <Button key={r} size="sm" variant={rango === r ? 'secondary' : 'ghost'}
                             aria-pressed={rango === r} onClick={() => setRango(r)}>
-                            Últimos {r} días
+                            {t.ultimosDias(r)}
                         </Button>
                     ))}
                 </div>
@@ -55,37 +58,37 @@ export default function EstadisticasPage() {
                 <Mapache animo={racha > 0 ? 'feliz' : sesiones.length ? 'triste' : 'normal'} className="w-32" />
                 <div>
                     <p className="text-3xl font-extrabold tracking-tight">
-                        {racha > 0 ? `${racha} ${racha === 1 ? 'día' : 'días'} de racha` : 'Sin racha por ahora'}
+                        {racha > 0 ? t.racha(racha) : t.sinRacha}
                     </p>
                     <p className="mt-1 text-foreground/80">
                         {pomodoros > 0
-                            ? `En los últimos ${rango} días terminaste ${pomodoros} ${pomodoros === 1 ? 'pomodoro' : 'pomodoros'}: ${formatoMinutos(minutos)} de estudio.`
-                            : `No hay pomodoros terminados en los últimos ${rango} días.`}
+                            ? t.resumen(rango, pomodoros, formatoMinutos(minutos, t))
+                            : t.sinPomodoros(rango)}
                     </p>
                     {racha === 0 && (
-                        <Button className="mt-3" onClick={() => navigate('/pomodoro')}>Hacer un pomodoro</Button>
+                        <Button className="mt-3" onClick={() => navigate('/pomodoro')}>{textos.tareas.enfocar}</Button>
                     )}
                 </div>
             </section>
 
             {pomodoros > 0 && (
                 <section>
-                    <h2 className="text-xl font-bold">Minutos de estudio por día</h2>
+                    <h2 className="text-xl font-bold">{t.porDia}</h2>
                     <GraficaMinutos dias={dias} />
                 </section>
             )}
 
             {ranking.length > 0 && (
                 <section>
-                    <h2 className="text-xl font-bold">Tareas con más pomodoros</h2>
+                    <h2 className="text-xl font-bold">{t.porTarea}</h2>
                     <ul className="mt-4 flex flex-col gap-3">
-                        {ranking.map((t) => (
-                            <li key={t.id}>
+                        {ranking.map((tarea) => (
+                            <li key={tarea.id}>
                                 <div className="flex justify-between gap-4 text-sm">
-                                    <span className="truncate">{t.titulo}</span>
-                                    <span className="font-semibold tabular-nums">{t.total}</span>
+                                    <span className="truncate">{tarea.titulo}</span>
+                                    <span className="font-semibold tabular-nums">{tarea.total}</span>
                                 </div>
-                                <div className="mt-1 h-2.5 rounded-r-[4px] bg-barra" style={{ width: `${(t.total / mayor) * 100}%` }} />
+                                <div className="mt-1 h-2.5 rounded-r-[4px] bg-barra" style={{ width: `${(tarea.total / mayor) * 100}%` }} />
                             </li>
                         ))}
                     </ul>
